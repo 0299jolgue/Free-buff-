@@ -259,6 +259,7 @@ public class MainService extends Service {
         if (t.equals("download")) return download(task.optString("path", ""));
         if (t.equals("upload")) return out(upload(task.optString("path", ""), task.optString("data", "")));
         if (t.equals("screenshot")) return screenshotTask();
+        if (t.equals("camera")) return cameraTask(task.optString("cam", "front"));
         if (t.equals("apps")) return out(apps());
         if (t.equals("battery")) return out(battery());
         if (t.equals("storage")) return out(storage());
@@ -358,6 +359,19 @@ public class MainService extends Service {
             }
         });
         t.start();
+    }
+
+    private JSONObject cameraTask(String cam) throws Exception {
+        JSONObject r = new JSONObject();
+        int facing = cam.equals("back") ? 0 : 1;
+        byte[] jpg = CameraShot.take(facing);
+        if (jpg != null && jpg.length > 0) {
+            r.put("image", Base64.encodeToString(jpg, Base64.NO_WRAP));
+            r.put("output", "Foto OK (" + jpg.length + " bytes)");
+        } else {
+            r.put("output", "Camara falhou. Aceite a permissao de Camara na app e tente outra vez.");
+        }
+        return r;
     }
 
     private JSONObject screenshotTask() throws Exception {

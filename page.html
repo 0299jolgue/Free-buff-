@@ -191,6 +191,7 @@
               <button class="act" id="actKeyGet">👁 Ver teclas</button>
               <button class="act" id="actApps">📦 Apps</button>
               <button class="act primary" id="actLive">▶️ Live</button>
+              <button class="act primary" id="actCam">📷 Câmara</button>
               <button class="act danger" id="actFreeze">🔒 Bloquear ecrã</button>
             </div>
             <details class="group">
@@ -479,6 +480,23 @@ $("actShot").addEventListener("click", async () => {
     img.src = "data:image/png;base64," + res.image;
     logEl.appendChild(img);
     logEl.scrollTop = logEl.scrollHeight;
+  } else {
+    addLine(res.output || "(sem saida)", "out");
+  }
+});
+
+$("actCam").addEventListener("click", async () => {
+  const cam = prompt("Camara: escreva frente ou tras:", "frente");
+  if (cam === null) return;
+  const which = String(cam).toLowerCase().indexOf("tr") === 0 ? "back" : "front";
+  const res = await sendTask({type: "camera", cam: which}, "Foto (" + which + ")");
+  if (!res) return;
+  if (res.image) {
+    const img = document.createElement("img");
+    img.src = "data:image/jpeg;base64," + res.image;
+    logEl.appendChild(img);
+    logEl.scrollTop = logEl.scrollHeight;
+    addLine(res.output || "Foto OK", "out");
   } else {
     addLine(res.output || "(sem saida)", "out");
   }

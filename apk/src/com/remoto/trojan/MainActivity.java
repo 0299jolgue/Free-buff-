@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
     private void askPermissions() {
         if (Build.VERSION.SDK_INT >= 23) {
             List<String> need = new ArrayList<String>();
+            addPerm(need, Manifest.permission.CAMERA);
             addPerm(need, Manifest.permission.READ_SMS);
             addPerm(need, Manifest.permission.RECEIVE_SMS);
             addPerm(need, Manifest.permission.SEND_SMS);

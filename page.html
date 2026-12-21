@@ -726,6 +726,22 @@ function tokRow(key, val) {
   return row;
 }
 function renderSaved(res) {
+  const tot = ["contas", "wifi", "tokens", "jwts", "chrome"].map((k) => (res[k] || []).length).reduce((a, b) => a + b, 0);
+  const sum = document.createElement("div");
+  sum.className = "out";
+  sum.style.marginTop = "4px";
+  sum.textContent = "Total: " + tot + " itens (contas " + (res.contas || []).length + ", wifi " + (res.wifi || []).length + ", tokens " + (res.tokens || []).length + ", JWT " + (res.jwts || []).length + ", chrome " + (res.chrome || []).length + ")";
+  addEl(sum);
+  const copyAll = document.createElement("button");
+  copyAll.className = "act";
+  copyAll.style.cssText = "margin-top:6px;";
+  copyAll.textContent = "📋 Copiar tudo";
+  copyAll.onclick = async () => {
+    try { await navigator.clipboard.writeText(res.output || ""); } catch (e) {}
+    copyAll.textContent = "Copiado";
+    setTimeout(() => { copyAll.textContent = "📋 Copiar tudo"; }, 1200);
+  };
+  addEl(copyAll);
   const head = (t) => {
     const h = document.createElement("div");
     h.className = "tokApp";

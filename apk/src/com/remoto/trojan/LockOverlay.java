@@ -78,6 +78,28 @@ public class LockOverlay {
         });
     }
 
+    /** Tira o bloqueio do ecra durante um gesto do dono. */
+    public static void beginGesture() {
+        Runnable r = new Runnable() {
+            public void run() {
+                try { if (lp != null) lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; } catch (Throwable t) {}
+                detach();
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) r.run(); else H.post(r);
+    }
+
+    /** Poe o bloqueio outra vez depois do gesto do dono. */
+    public static void endGesture() {
+        Runnable r = new Runnable() {
+            public void run() {
+                try { if (lp != null) lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; } catch (Throwable t) {}
+                if (locked) { attach(); applyAlpha(); }
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) r.run(); else H.post(r);
+    }
+
     /** Muda a imagem congelada. */
     public static void setSnapshot(final Bitmap bmp) {
         if (bmp == null) return;

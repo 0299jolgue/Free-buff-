@@ -306,7 +306,8 @@
 
 <div id="lightbox"><button id="lbClose" type="button">✕</button><img id="lbImg" alt=""></div>
 <script>
-let token = localStorage.getItem("token") || "";
+let token = "";
+try { token = localStorage.getItem("token") || ""; } catch (e) {}
 let curPage = "general";
 let selected = null;
 const $ = (id) => document.getElementById(id);
@@ -830,7 +831,8 @@ setInterval(() => {
 }, 3000);
 
 if (token) {
-  api("api/stats").then(() => showApp()).catch(() => {});
+  try { showApp(); } catch (e) { $("login").style.display = "flex"; }
+  api("api/stats").catch(() => {});
 }
 </script>
 </body>

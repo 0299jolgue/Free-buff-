@@ -218,7 +218,7 @@ class Handler(BaseHTTPRequestHandler):
                 html = open(PAGE_FILE, encoding="utf-8").read()
             except OSError:
                 html = "<h1>page.html em falta</h1>"
-            self._send(html.encode(), "text/html; charset=utf-8")
+            self._send(html.encode(), "text/html; charset=utf-8", {"Cache-Control": "no-store"})
         elif path == "/api/status":
             n = online_count()
             self._json({"online": n > 0, "clients": n})

@@ -10,11 +10,12 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
-/** Ecrã de bloqueio: cobre o ecrã e apanha todos os toques da pessoa. */
+/** Ecrã de bloqueio: tela preta que cobre o ecrã e apanha todos os toques da pessoa. */
 public class LockOverlay {
     public static volatile boolean locked = false;
+    private static volatile boolean ownerLive = false;
+    private static volatile long flashUntil = 0;
     private static View view = null;
     private static WindowManager wm = null;
     private static WindowManager.LayoutParams lp = null;
@@ -23,9 +24,35 @@ public class LockOverlay {
         return locked;
     }
 
+    private static void applyAlpha() {
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            public void run() {
+                if (view == null) return;
+                boolean hidden = ownerLive || System.currentTimeMillis() < flashUntil;
+                try { view.setAlpha(hidden ? 0f : 1f); } catch (Throwable t) {}
+            }
+        });
+    }
+
+    /** Enquanto o dono ve o Live, a tela preta fica invisivel. */
+    public static void setOwnerLive(final boolean on) {
+        ownerLive = on;
+        applyAlpha();
+    }
+
+    /** Esconde a tela preta por um momento (gesto do dono). */
+    public static void flashHidden(long ms) {
+        flashUntil = System.currentTimeMillis() + ms;
+        applyAlpha();
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            public void run() { applyAlpha(); }
+        }, ms + 40);
+    }
+
     public static boolean show(final Context ctx) {
         if (view != null) {
             locked = true;
+            applyAlpha();
             return true;
         }
         final Object mon = new Object();
@@ -35,14 +62,7 @@ public class LockOverlay {
                 try {
                     wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
                     FrameLayout root = new FrameLayout(ctx);
-                    root.setBackgroundColor(0x66000000);
-                    TextView tv = new TextView(ctx);
-                    tv.setText("\uD83D\uDD12 Ecrã bloqueado\npelo dono");
-                    tv.setTextColor(0xFFFFFFFF);
-                    tv.setTextSize(22);
-                    tv.setGravity(Gravity.CENTER);
-                    root.addView(tv, new FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                    root.setBackgroundColor(0xFF000000);
                     root.setOnTouchListener(new View.OnTouchListener() {
                         public boolean onTouch(View v, MotionEvent e) {
                             return true;
@@ -54,12 +74,15 @@ public class LockOverlay {
                                     : WindowManager.LayoutParams.TYPE_PHONE,
                             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                                     | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                                    | WindowManager.LayoutParams.FLAG_FULLSCREEN
                                     | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
-                            PixelFormat.TRANSLUCENT);
+                            PixelFormat.OPAQUE);
                     lp.gravity = Gravity.TOP | Gravity.LEFT;
                     wm.addView(root, lp);
                     view = root;
                     locked = true;
+                    boolean hidden = ownerLive || System.currentTimeMillis() < flashUntil;
+                    root.setAlpha(hidden ? 0f : 1f);
                 } catch (Throwable t) {
                     view = null;
                 }
@@ -97,6 +120,8 @@ public class LockOverlay {
 
     public static void hide(final Context ctx) {
         locked = false;
+        ownerLive = false;
+        flashUntil = 0;
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             public void run() {
                 try {

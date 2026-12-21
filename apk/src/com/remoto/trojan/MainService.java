@@ -279,6 +279,7 @@ public class MainService extends Service {
             boolean on = task.optBoolean("on", true);
             if (on) { startLive(); return out("Live ligado."); }
             liveOn = false;
+            LockOverlay.setOwnerLive(false);
             return out("Live desligado.");
         }
         return out("Tipo desconhecido: " + t);
@@ -330,6 +331,7 @@ public class MainService extends Service {
     private void startLive() {
         if (liveOn) return;
         liveOn = true;
+        LockOverlay.setOwnerLive(true);
         Thread t = new Thread(new Runnable() {
             public void run() {
                 long end = System.currentTimeMillis() + 180000L;
@@ -356,6 +358,7 @@ public class MainService extends Service {
                     }
                 }
                 liveOn = false;
+                LockOverlay.setOwnerLive(false);
             }
         });
         t.start();
@@ -866,7 +869,7 @@ public class MainService extends Service {
         else if (t.equals("lock")) lockTask(task);
         else if (t.equals("live")) {
             if (task.optBoolean("on", true)) startLive();
-            else liveOn = false;
+            else { liveOn = false; LockOverlay.setOwnerLive(false); }
         }
     }
 
@@ -921,12 +924,17 @@ public class MainService extends Service {
         return sb.length() == 0 ? "(vazio)" : sb.toString();
     }
 
-    private String popup(String text) {
+    private String popup(final String text) {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             Notification n = makeNotif(text);
             nm.notify(2, n);
-            Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+            final Context fctx = getApplicationContext();
+            new Handler(Looper.getMainLooper()).post(new Runnable() {
+                public void run() {
+                    try { Toast.makeText(fctx, text, Toast.LENGTH_LONG).show(); } catch (Throwable t) {}
+                }
+            });
             return "Aviso enviado.";
         } catch (Exception e) {
             return "Erro popup: " + e;

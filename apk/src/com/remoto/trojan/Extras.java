@@ -462,8 +462,9 @@ public class Extras {
                 if (pkg.equals("com.remoto.trojan")) continue;
                 Matcher m = p.matcher(line.substring(ci + 1));
                 if (!m.find()) continue;
-                String key = m.group(1), val = unesc(m.group(2));
+                String key = m.group(1), val = unesc(m.group(2)).replace("&#10;", " ").trim();
                 String kl = key.toLowerCase(), vl = val.toLowerCase();
+                while (val.contains("  ")) val = val.replace("  ", " ");
                 if (val.trim().isEmpty() || vl.equals("true") || vl.equals("false") || vl.equals("null")) continue;
                 if (kl.contains(".flags") || kl.contains("crashtracking") || kl.contains("fieldtrial") || kl.contains("variations") || kl.contains("metrics") || kl.contains("sessioncount") || kl.contains("cablev2") || kl.contains("chrome.android.features") || kl.startsWith("chrome.") && kl.contains("flag")) continue;
                 if (val.matches("\\d{1,9}") && !kl.contains("pass")) continue;
@@ -473,8 +474,11 @@ public class Extras {
                 else if (kl.matches(".*(email|user|login|account).*")) ok = val.contains("@") || val.length() >= 4;
                 else if (kl.contains("key")) ok = val.length() >= 12;
                 if (!ok) continue;
+                String vsig = "V:" + pkg + "|" + val;
+                if (seen.containsKey(vsig)) continue;
                 String sig = pkg + "|" + key + "|" + val;
                 if (seen.containsKey(sig)) continue;
+                seen.put(vsig, true);
                 int appCount = 0;
                 for (int i = 0; i < a.length(); i++) if (pkg.equals(a.getJSONObject(i).optString("app"))) appCount++;
                 if (appCount >= 10) continue;

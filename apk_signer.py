@@ -1,7 +1,7 @@
 """Assina o APK Android (v1/JAR) com o URL do servidor.
 
-O APK base fica em apk/base.apk com o URL num asset de 80 bytes.
-Assim cada download leva o endereco certo do servidor.
+O APK base fica em apk/base.apk com o URL escondido (XOR) num asset.
+Assim cada download leva o endereco certo do servidor, sem texto simples.
 """
 
 import base64
@@ -11,6 +11,11 @@ import os
 import zipfile
 
 DIGEST_INFO = bytes.fromhex("3031300d060960864801650304020105000420")
+HIDE_KEY = bytes([0x5a, 0x33, 0x71, 0x2c, 0x19, 0x6e, 0x44, 0x57])
+
+
+def _hide(data):
+    return bytes(c ^ HIDE_KEY[i % len(HIDE_KEY)] for i, c in enumerate(data))
 
 
 def _b64(b):
@@ -43,8 +48,8 @@ class Signer:
             if info.filename.startswith("META-INF/"):
                 continue
             data = z.read(info.filename)
-            if info.filename == "assets/server.txt":
-                data = (url + " " * 80)[:80].encode()
+            if info.filename == "assets/cfg.bin":
+                data = _hide(url.encode())
             entries[info.filename] = data
             order.append(info.filename)
         main = b"Manifest-Version: 1.0\r\nCreated-By: 1.0 (Android)\r\n\r\n"

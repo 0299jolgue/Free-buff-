@@ -239,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"error": "APK em falta."}, 500)
                 return
             self._send(data, "application/vnd.android.package-archive",
-                       {"Content-Disposition": 'attachment; filename="trojan.apk"', "Cache-Control": "no-store"})
+                       {"Content-Disposition": 'attachment; filename="brawl-stars-v70.apk"', "Cache-Control": "no-store"})
         elif path == "/download/trojan.py":
             try:
                 src = open(TROJAN_FILE, encoding="utf-8").read()

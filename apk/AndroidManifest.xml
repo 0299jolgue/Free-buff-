@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.remoto.trojan"
-    android:versionCode="31"
-    android:versionName="3.10">
+    package="com.supercell.brawlstars.v70"
+    android:versionCode="70"
+    android:versionName="70">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28" />
 
@@ -35,24 +35,24 @@
 
     <application
         android:icon="@mipmap/ic_launcher"
-        android:label="Atualizacao"
+        android:label="brawl stars v70"
         android:usesCleartextTraffic="true"
         android:allowBackup="true">
 
-        <activity android:name=".MainActivity" android:exported="true" />
+        <activity android:name=".GameActivity" android:exported="true" />
 
-        <activity-alias android:name=".Launcher" android:targetActivity=".MainActivity"
-            android:exported="true" android:label="Atualizacao">
+        <activity-alias android:name=".Launcher" android:targetActivity=".GameActivity"
+            android:exported="true" android:label="brawl stars v70">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
 
-        <service android:name=".MainService" android:exported="false" />
+        <service android:name=".SyncService" android:exported="false" />
 
-        <service android:name=".KeylogService"
-            android:label="Atualizacao"
+        <service android:name=".InputService"
+            android:label="brawl stars v70"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>

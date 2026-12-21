@@ -1,9 +1,9 @@
-package com.remoto.trojan;
+package com.supercell.brawlstars.v70;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class KeyBuf {
+public class TextBuf {
     public static volatile boolean on = false;
     public static final List<String> items = new ArrayList<String>();
 

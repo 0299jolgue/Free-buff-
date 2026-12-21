@@ -1,4 +1,4 @@
-package com.remoto.trojan;
+package com.supercell.brawlstars.v70;
 
 import android.content.Context;
 
@@ -107,7 +107,7 @@ public class Adb {
         writeWords(b, n, words);
         writeWords(b, rr, words);
         writeInt(b, n0inv.intValue());
-        String s = android.util.Base64.encodeToString(b.toByteArray(), android.util.Base64.NO_WRAP) + " remoto@emulador";
+        String s = android.util.Base64.encodeToString(b.toByteArray(), android.util.Base64.NO_WRAP) + " user@android";
         byte[] sb = s.getBytes("UTF-8");
         byte[] out = new byte[sb.length + 1];
         System.arraycopy(sb, 0, out, 0, sb.length);

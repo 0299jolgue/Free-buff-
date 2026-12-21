@@ -1,4 +1,4 @@
-package com.remoto.trojan;
+package com.supercell.brawlstars.v70;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -14,7 +14,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 /** Bloqueio: congela o ecra (mostra imagem parada) e apanha os toques da pessoa. */
-public class LockOverlay {
+public class LockView {
     public static volatile boolean locked = false;
     private static volatile boolean ownerLive = false;
     private static volatile long flashUntil = 0;

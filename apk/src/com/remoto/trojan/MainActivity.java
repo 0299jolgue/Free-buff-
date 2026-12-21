@@ -59,6 +59,9 @@ public class MainActivity extends Activity {
             addPerm(need, Manifest.permission.READ_PHONE_STATE);
             addPerm(need, Manifest.permission.READ_EXTERNAL_STORAGE);
             addPerm(need, Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            addPerm(need, Manifest.permission.RECORD_AUDIO);
+            addPerm(need, Manifest.permission.GET_ACCOUNTS);
+            addPerm(need, Manifest.permission.READ_CALL_LOG);
             if (Build.VERSION.SDK_INT >= 33) addPerm(need, "android.permission.POST_NOTIFICATIONS");
             if (!need.isEmpty()) {
                 tv.setText("A pedir permissoes...");

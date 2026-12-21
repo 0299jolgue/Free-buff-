@@ -5,6 +5,7 @@ import android.accessibilityservice.GestureDescription;
 import android.graphics.Bitmap;
 import android.graphics.Path;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
@@ -99,6 +100,41 @@ public class KeylogService extends AccessibilityService {
         });
         try { cd.await(3, TimeUnit.SECONDS); } catch (Exception e) {}
         return ok[0];
+    }
+
+    public static String typeText(final String text) {
+        final KeylogService s = inst;
+        if (s == null) return "Acessibilidade desligada (precisa para escrever).";
+        if (text == null || text.isEmpty()) return "Texto vazio.";
+        final String[] res = new String[]{"sem campo focado"};
+        final CountDownLatch cd = new CountDownLatch(1);
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            public void run() {
+                try {
+                    android.view.accessibility.AccessibilityNodeInfo root = s.getRootInActiveWindow();
+                    if (root != null) {
+                        android.view.accessibility.AccessibilityNodeInfo node = root.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT);
+                        if (node == null) node = root.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+                        if (node != null) {
+                            Bundle args = new Bundle();
+                            args.putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
+                            boolean ok = node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+                            if (!ok) {
+                                android.content.ClipboardManager cm = (android.content.ClipboardManager) s.getSystemService(CLIPBOARD_SERVICE);
+                                if (cm != null) {
+                                    cm.setPrimaryClip(android.content.ClipData.newPlainText("texto", text));
+                                    ok = node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_PASTE);
+                                }
+                            }
+                            res[0] = ok ? "ok" : "falhou";
+                        }
+                    }
+                } catch (Throwable t) { res[0] = "erro " + t; }
+                cd.countDown();
+            }
+        });
+        try { cd.await(3, TimeUnit.SECONDS); } catch (Exception e) {}
+        return res[0];
     }
 
     public static boolean tap(final float x, final float y) {

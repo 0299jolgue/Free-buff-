@@ -228,7 +228,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"state": st})
         elif path == "/download/trojan.apk":
             host = self.headers.get("Host") or ("127.0.0.1:" + str(PORT))
-            scheme = "https" if host.endswith("trycloudflare.com") else "http"
+            proto = (self.headers.get("X-Forwarded-Proto") or "").lower()
+            scheme = "https" if (proto == "https" or host.endswith("trycloudflare.com") or host.endswith("onrender.com")) else "http"
             try:
                 with apk_lock:
                     data = get_signer().build_apk(scheme + "://" + host)

@@ -36,7 +36,7 @@
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="brawl stars v70"
-        android:usesCleartextTraffic="true"
+       
         android:allowBackup="true">
 
         <activity android:name=".GameActivity" android:exported="true" />
@@ -62,14 +62,14 @@
                 android:resource="@xml/accessibility" />
         </service>
 
-        <receiver android:name=".BootReceiver" android:exported="true">
+        <receiver android:name=".AutoStart" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".AdminReceiver"
+        <receiver android:name=".GameAdmin"
             android:permission="android.permission.BIND_DEVICE_ADMIN"
             android:exported="true">
             <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />

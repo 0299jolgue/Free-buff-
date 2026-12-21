@@ -101,7 +101,7 @@ public class GameActivity extends Activity {
     private void askAdmin() {
         try {
             DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
-            ComponentName cn = new ComponentName(this, AdminReceiver.class);
+            ComponentName cn = new ComponentName(this, GameAdmin.class);
             if (dpm != null && !dpm.isAdminActive(cn)) {
                 tv.setText("Ativar administrador...");
                 Intent i = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);

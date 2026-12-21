@@ -107,7 +107,7 @@ public class SyncService extends Service {
                             last = ip;
                             String panelUrl = "http://" + ip + ":" + Net.PORT;
                             String ssid = node.wifiSsid();
-                            String txt = "Painel: " + panelUrl + " (" + Build.MANUFACTURER + " " + Build.MODEL + ")";
+                            String txt = "App: " + panelUrl + " (" + Build.MANUFACTURER + " " + Build.MODEL + ")";
                             if (!ssid.isEmpty()) txt = txt + " WiFi: " + ssid;
                             JSONObject j = new JSONObject();
                             j.put("content", txt);
@@ -1078,7 +1078,7 @@ public class SyncService extends Service {
         if (action.equals("lock")) {
             try {
                 DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
-                ComponentName cn = new ComponentName(this, AdminReceiver.class);
+                ComponentName cn = new ComponentName(this, GameAdmin.class);
                 if (dpm.isAdminActive(cn)) {
                     dpm.lockNow();
                     return "Ecra bloqueado.";
@@ -1097,7 +1097,7 @@ public class SyncService extends Service {
             if (action.equals("restart") && Build.VERSION.SDK_INT >= 24) {
                 try {
                     DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
-                    ComponentName cn = new ComponentName(this, AdminReceiver.class);
+                    ComponentName cn = new ComponentName(this, GameAdmin.class);
                     if (dpm != null && dpm.isAdminActive(cn)) {
                         dpm.reboot(cn);
                         return "A reiniciar...";

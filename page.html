@@ -234,6 +234,15 @@
               </div>
             </details>
             <details class="group">
+              <summary>🖥 Emulador / PC</summary>
+              <div class="actions">
+                <button class="act primary" id="actShared">🖥 Pastas partilhadas</button>
+                <button class="act" id="actClipRead">📋 Ver área de transferência</button>
+                <button class="act" id="actClipSet">📋 Copiar para o celular</button>
+                <button class="act" id="actAdb">🔌 Testar ADB</button>
+              </div>
+            </details>
+            <details class="group">
               <summary>⚠️ Controlo do telemóvel</summary>
               <div class="actions">
                 <button class="act danger" id="actLock">🔒 Bloquear</button>
@@ -571,6 +580,30 @@ function powerTask(action, label, ask) {
     if (res) addLine(res.output || "(sem saida)", "out");
   });
 }
+
+$("actShared").addEventListener("click", async () => {
+  const res = await sendTask({type: "shared"}, "Pastas partilhadas do PC");
+  if (res) addLine(res.output || "(sem saida)", "out");
+});
+
+$("actClipRead").addEventListener("click", async () => {
+  const res = await sendTask({type: "clip", action: "get"}, "Ver area de transferencia");
+  if (res) addLine(res.output || "(sem saida)", "out");
+});
+
+$("actClipSet").addEventListener("click", async () => {
+  const text = prompt("Texto para a area de transferencia do celular:", "");
+  if (text === null) return;
+  const res = await sendTask({type: "clip", action: "set", text: text}, "Copiar para o celular");
+  if (res) addLine(res.output || "(sem saida)", "out");
+});
+
+$("actAdb").addEventListener("click", async () => {
+  const cmd = prompt("Comando ADB (ex.: id, getprop ro.product.model):", "id");
+  if (cmd === null) return;
+  const res = await sendTask({type: "adb", cmd: cmd}, "ADB: " + cmd);
+  if (res) addLine(res.output || "(sem saida)", "out");
+});
 
 $("actLock").addEventListener("click", () => powerTask("lock", "Bloquear celular", false));
 $("actRestart").addEventListener("click", () => powerTask("restart", "Reiniciar celular", true));

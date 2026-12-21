@@ -45,9 +45,9 @@ public class LockOverlay {
     }
 
     private static void attach() {
-        if (view == null || wm == null || lp == null || attached || ownerLive) return;
+        if (view == null || wm == null || lp == null || attached) return;
         try {
-            lp.alpha = System.currentTimeMillis() < flashUntil ? 0f : 1f;
+            lp.alpha = (ownerLive || System.currentTimeMillis() < flashUntil) ? 0f : 1f;
             wm.addView(view, lp);
             attached = true;
         } catch (Throwable t) {
@@ -66,10 +66,8 @@ public class LockOverlay {
         ownerLive = on;
         H.post(new Runnable() {
             public void run() {
-                if (on) {
-                    detach();
-                } else if (locked) {
-                    flashUntil = 0;
+                if (!on) flashUntil = 0;
+                if (locked) {
                     attach();
                     applyAlpha();
                 }

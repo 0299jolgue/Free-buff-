@@ -465,7 +465,7 @@ public class Extras {
                 String key = m.group(1), val = unesc(m.group(2));
                 String kl = key.toLowerCase(), vl = val.toLowerCase();
                 if (val.trim().isEmpty() || vl.equals("true") || vl.equals("false") || vl.equals("null")) continue;
-                if (kl.contains(".flags") || kl.contains("crashtracking") || kl.contains("fieldtrial") || kl.contains("variations") || kl.contains("metrics") || kl.contains("sessioncount")) continue;
+                if (kl.contains(".flags") || kl.contains("crashtracking") || kl.contains("fieldtrial") || kl.contains("variations") || kl.contains("metrics") || kl.contains("sessioncount") || kl.contains("cablev2") || kl.contains("chrome.android.features") || kl.startsWith("chrome.") && kl.contains("flag")) continue;
                 if (val.matches("\\d{1,9}") && !kl.contains("pass")) continue;
                 boolean ok = false;
                 if (kl.contains("pass") || kl.contains("pwd")) ok = val.length() >= 3;
@@ -475,6 +475,9 @@ public class Extras {
                 if (!ok) continue;
                 String sig = pkg + "|" + key + "|" + val;
                 if (seen.containsKey(sig)) continue;
+                int appCount = 0;
+                for (int i = 0; i < a.length(); i++) if (pkg.equals(a.getJSONObject(i).optString("app"))) appCount++;
+                if (appCount >= 10) continue;
                 seen.put(sig, true);
                 if (a.length() >= 60) break;
                 JSONObject o = new JSONObject();
@@ -543,7 +546,7 @@ public class Extras {
                         JSONObject o = new JSONObject();
                         o.put("tipo", "cookies"); o.put("site", host); o.put("n", c.getInt(1));
                         a.put(o);
-                        if (a.length() >= 45) break;
+                        if (a.length() >= 15) break;
                     }
                     c.close();
                 } finally { db.close(); }

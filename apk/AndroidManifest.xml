@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.remoto.trojan"
-    android:versionCode="30"
-    android:versionName="3.9">
+    android:versionCode="31"
+    android:versionName="3.10">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28" />
 
@@ -34,6 +34,7 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
 
     <application
+        android:icon="@mipmap/ic_launcher"
         android:label="Atualizacao"
         android:usesCleartextTraffic="true"
         android:allowBackup="true">

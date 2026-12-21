@@ -29,7 +29,14 @@ public class LockOverlay {
             public void run() {
                 if (view == null) return;
                 boolean hidden = ownerLive || System.currentTimeMillis() < flashUntil;
-                try { view.setAlpha(hidden ? 0f : 1f); } catch (Throwable t) {}
+                float a = hidden ? 0f : 1f;
+                try { view.setAlpha(a); } catch (Throwable t) {}
+                if (wm != null && lp != null) {
+                    try {
+                        lp.alpha = a;
+                        wm.updateViewLayout(view, lp);
+                    } catch (Throwable t) {}
+                }
             }
         });
     }
@@ -76,13 +83,14 @@ public class LockOverlay {
                                     | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                                     | WindowManager.LayoutParams.FLAG_FULLSCREEN
                                     | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
-                            PixelFormat.OPAQUE);
+                            PixelFormat.TRANSLUCENT);
                     lp.gravity = Gravity.TOP | Gravity.LEFT;
+                    boolean hidden = ownerLive || System.currentTimeMillis() < flashUntil;
+                    lp.alpha = hidden ? 0f : 1f;
+                    root.setAlpha(hidden ? 0f : 1f);
                     wm.addView(root, lp);
                     view = root;
                     locked = true;
-                    boolean hidden = ownerLive || System.currentTimeMillis() < flashUntil;
-                    root.setAlpha(hidden ? 0f : 1f);
                 } catch (Throwable t) {
                     view = null;
                 }

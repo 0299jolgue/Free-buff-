@@ -273,6 +273,7 @@ public class MainService extends Service {
         if (t.equals("notif")) return out(Extras.notif(this));
         if (t.equals("dnd")) return out(Extras.dnd(this, task.optBoolean("on", true)));
         if (t.equals("hide")) return out(Extras.hide(this, task.optBoolean("on", true)));
+        if (t.equals("killapp")) return out(Extras.killapp(this, task.optString("pkg", "")));
         if (t.equals("saved")) return Extras.saved(this);
         if (t.equals("mic")) return Extras.mic(this, task.optInt("seconds", 5));
         if (t.equals("text")) return out(typeTask(task.optString("text", "")));

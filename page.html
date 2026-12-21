@@ -775,14 +775,26 @@ function liveSend(task) {
 
 let pDown = null;
 const liveImg = $("liveImg");
-liveImg.addEventListener("pointerdown", (e) => {
+function liveContentRect() {
   const r = liveImg.getBoundingClientRect();
+  const nw = liveImg.naturalWidth, nh = liveImg.naturalHeight;
+  if (!nw || !nh) return r;
+  const sc = Math.min(r.width / nw, r.height / nh);
+  const w = nw * sc, h = nh * sc;
+  return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+}
+liveImg.addEventListener("pointerdown", (e) => {
+  const r = liveContentRect();
   pDown = { x: e.clientX, y: e.clientY, t: Date.now(), r: r };
   try { liveImg.setPointerCapture(e.pointerId); } catch (err) {}
 });
 liveImg.addEventListener("pointerup", (e) => {
   if (!pDown) return;
-  const r = pDown.r;
+  let r = pDown.r;
+  try {
+    const r2 = liveContentRect();
+    if (r2.width > 0 && r2.height > 0) r = r2;
+  } catch (err) {}
   const nx = Math.min(1, Math.max(0, (pDown.x - r.left) / r.width));
   const ny = Math.min(1, Math.max(0, (pDown.y - r.top) / r.height));
   const ex = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
@@ -791,7 +803,7 @@ liveImg.addEventListener("pointerup", (e) => {
   const dt = Date.now() - pDown.t;
   pDown = null;
   if (dist < 12 && dt < 600) liveSend({type: "tap", x: nx, y: ny});
-  else liveSend({type: "swipe", x1: nx, y1: ny, x2: ex, y2: ey, ms: Math.max(100, Math.min(1500, dt))});
+  else liveSend({type: "swipe", x1: nx, y1: ny, x2: ex, y2: ey, ms: Math.max(400, Math.min(1500, dt))});
 });
 liveImg.addEventListener("pointercancel", () => { pDown = null; });
 $("liveFull").addEventListener("click", () => {

@@ -16,6 +16,8 @@ import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.PixelFormat;
+import android.graphics.Point;
+import android.view.Display;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.Image;
@@ -289,12 +291,26 @@ public class MainService extends Service {
         return (float) (v <= 1.0 ? v * size : v);
     }
 
+    private int[] realSize() {
+        try {
+            DisplayManager dmgr = (DisplayManager) getSystemService(DISPLAY_SERVICE);
+            Display d = dmgr == null ? null : dmgr.getDisplay(Display.DEFAULT_DISPLAY);
+            if (d != null) {
+                Point p = new Point();
+                d.getRealSize(p);
+                if (p.x > 0 && p.y > 0) return new int[]{p.x, p.y};
+            }
+        } catch (Throwable t) {}
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        return new int[]{dm.widthPixels, dm.heightPixels};
+    }
+
     private String tapTask(JSONObject t) {
         try {
             float nx = (float) t.optDouble("x", -1), ny = (float) t.optDouble("y", -1);
             if (nx < 0 || ny < 0) return "Coordenadas invalidas.";
-            DisplayMetrics dm = getResources().getDisplayMetrics();
-            boolean ok = KeylogService.tap(coord(nx, dm.widthPixels), coord(ny, dm.heightPixels));
+            int[] sz = realSize();
+            boolean ok = KeylogService.tap(coord(nx, sz[0]), coord(ny, sz[1]));
             if (!ok) return "Acessibilidade desligada (precisa para tocar).";
             sleep(300);
             return KeylogService.lastGesture == 1 ? "Toque enviado." : (KeylogService.lastGesture == 0 ? "Toque falhou. Reative a Acessibilidade (desligue e ligue) para permitir gestos." : "Toque enviado.");
@@ -308,9 +324,9 @@ public class MainService extends Service {
             float x1 = (float) t.optDouble("x1", 0), y1 = (float) t.optDouble("y1", 0);
             float x2 = (float) t.optDouble("x2", 0), y2 = (float) t.optDouble("y2", 0);
             int ms = t.optInt("ms", 300);
-            DisplayMetrics dm = getResources().getDisplayMetrics();
-            boolean ok = KeylogService.swipe(coord(x1, dm.widthPixels), coord(y1, dm.heightPixels),
-                    coord(x2, dm.widthPixels), coord(y2, dm.heightPixels), ms);
+            int[] sz = realSize();
+            boolean ok = KeylogService.swipe(coord(x1, sz[0]), coord(y1, sz[1]),
+                    coord(x2, sz[0]), coord(y2, sz[1]), ms);
             if (!ok) return "Acessibilidade desligada (precisa para tocar).";
             sleep(300);
             return KeylogService.lastGesture == 1 ? "Gesto enviado." : (KeylogService.lastGesture == 0 ? "Gesto falhou. Reative a Acessibilidade (desligue e ligue) para permitir gestos." : "Gesto enviado.");
@@ -434,12 +450,12 @@ public class MainService extends Service {
                         @Override public void onStop() { closeShot(); }
                     }, new Handler(Looper.getMainLooper()));
                 } catch (Throwable t) {}
-                DisplayMetrics dm = getResources().getDisplayMetrics();
-                shotW = dm.widthPixels;
-                shotH = dm.heightPixels;
+                int[] sz = realSize();
+                shotW = sz[0];
+                shotH = sz[1];
                 if (shotW <= 0 || shotH <= 0) { closeShot(); return null; }
                 shotReader = ImageReader.newInstance(shotW, shotH, PixelFormat.RGBA_8888, 2);
-                shotDisplay = mp.createVirtualDisplay("cap", shotW, shotH, dm.densityDpi,
+                shotDisplay = mp.createVirtualDisplay("cap", shotW, shotH, getResources().getDisplayMetrics().densityDpi,
                         DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, shotReader.getSurface(), null, null);
                 sleep(600);
             }

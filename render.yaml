@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: remoto-jolgue
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: "true"
+    startCommand: "python3 server.py"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+state.json
+settings.json
+panel.png
+node_modules/

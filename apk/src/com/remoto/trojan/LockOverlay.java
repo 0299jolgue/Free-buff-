@@ -45,18 +45,21 @@ public class LockOverlay {
     }
 
     private static void attach() {
-        if (view == null || wm == null || lp == null || attached) return;
+        if (view == null || wm == null || lp == null) return;
+        try {
+            if (view.isAttachedToWindow()) { attached = true; return; }
+        } catch (Throwable t) {}
         try {
             lp.alpha = (ownerLive || System.currentTimeMillis() < flashUntil) ? 0f : 1f;
             wm.addView(view, lp);
             attached = true;
         } catch (Throwable t) {
-            attached = false;
+            try { attached = view != null && view.isAttachedToWindow(); } catch (Throwable t2) { attached = false; }
         }
     }
 
     private static void detach() {
-        if (view == null || wm == null || !attached) return;
+        if (view == null || wm == null) return;
         try { wm.removeView(view); } catch (Throwable t) {}
         attached = false;
     }
@@ -131,7 +134,6 @@ public class LockOverlay {
                         try { img.setImageBitmap(snap); } catch (Throwable t) {}
                     }
                     locked = true;
-                    attached = false;
                     attach();
                 } catch (Throwable t) {
                     view = null;
@@ -151,7 +153,7 @@ public class LockOverlay {
 
     /** Deixa os gestos do dono passar por baixo do bloqueio. */
     public static void setTouchable(final boolean touchable) {
-        H.post(new Runnable() {
+        Runnable r = new Runnable() {
             public void run() {
                 if (view == null || wm == null || lp == null || !attached) return;
                 if (touchable) lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
@@ -160,7 +162,9 @@ public class LockOverlay {
                     wm.updateViewLayout(view, lp);
                 } catch (Throwable t) {}
             }
-        });
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) r.run();
+        else H.post(r);
     }
 
     public static void hide(final Context ctx) {

@@ -962,10 +962,26 @@ public class MainService extends Service {
         if (on) {
             Bitmap b = grabBitmap();
             boolean ok = LockOverlay.show(getApplicationContext(), b);
+            shadeBlock(true);
             return ok ? "Ecra congelado." : "Nao consegui bloquear. Ligue 'Aparecer por cima' nas definicoes da app.";
         }
         LockOverlay.hide(getApplicationContext());
+        shadeBlock(false);
         return "Ecra desbloqueado.";
+    }
+
+    private void shadeBlock(final boolean block) {
+        try {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        Adb.shell(getApplicationContext(), "127.0.0.1", 5555,
+                                block ? "cmd statusbar send-disable-flag statusbar-expansion"
+                                      : "cmd statusbar send-disable-flag none");
+                    } catch (Throwable t) {}
+                }
+            }).start();
+        } catch (Throwable t) {}
     }
 
     private Bitmap grabBitmap() {

@@ -170,10 +170,27 @@ PASS_KEYS = ("key content", "conteudo da chave", "password:", "palavra-passe:")
 def count_pw(out):
     return sum(1 for l in (out or "").splitlines() if any(k in l.lower() for k in PASS_KEYS))
 
-def online_count():
-    off = STATE["settings"].get("offline_after", 35) * 1000
+def grouped_devices():
+    """Agrupa aparelhos pelo nome: o mesmo telemovel com 2 apps conta 1 vez."""
     now = time.time() * 1000
-    return sum(1 for c in STATE["devices"].values() if now - c.get("seen", 0) < off)
+    off = STATE["settings"].get("offline_after", 35) * 1000
+    groups = {}
+    for k, c in list(STATE["devices"].items()):
+        if not k or any(ch not in "0123456789abcdefABCDEF" for ch in k):
+            continue
+        nm = c.get("name", "Android")
+        groups.setdefault(nm, []).append((c.get("seen", 0), k, c))
+    out = []
+    for nm, arr in groups.items():
+        on = [x for x in arr if now - x[0] < off]
+        pool = on if on else arr
+        pool.sort(key=lambda x: x[1])
+        seen, k, c = pool[0]
+        out.append({"id": c.get("id", k), "name": nm, "online": bool(on), "seen": seen})
+    return out
+
+def online_count():
+    return sum(1 for d in grouped_devices() if d["online"])
 
 def udp_online():
     return online_count()
@@ -252,24 +269,9 @@ class Handler(BaseHTTPRequestHandler):
             if not self._auth(qs):
                 self._json({"error": "Sem autorizacao."}, 401)
                 return
-            now = time.time() * 1000
-            off = STATE["settings"].get("offline_after", 35) * 1000
             with lock:
-                items = []
-                for k, c in STATE["devices"].items():
-                    if not k or any(ch not in "0123456789abcdefABCDEF" for ch in k):
-                        continue
-                    items.append((c.get("seen", 0), k, c))
-            items.sort(key=lambda x: x[0], reverse=True)
-            names = set()
-            out = []
-            for seen, k, c in items:
-                nm = c.get("name", "Android")
-                online = now - seen < off
-                if not online and nm in names:
-                    continue
-                names.add(nm)
-                out.append({"id": c.get("id", k), "name": nm, "online": online})
+                out = [{"id": d["id"], "name": d["name"], "online": d["online"]} for d in grouped_devices()]
+                total = len(out)
             out.sort(key=lambda c: c["name"].lower())
             self._json({"clients": out})
         elif path == "/api/stats":
@@ -279,7 +281,8 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 cfg = dict(STATE["settings"])
                 st = STATE["stats"]
-                self._json({"total": len(STATE["devices"]), "online": online_count(),
+                total = len(grouped_devices())
+                self._json({"total": total, "online": online_count(),
                             "commands": sum(st["commands"].values()), "passwords": sum(st["passwords"].values()),
                             "settings": cfg, "uptime": int(time.time() - START),
                             "peers": list(STATE["peers"].keys())})

@@ -281,7 +281,7 @@ public class MainService extends Service {
             boolean on = task.optBoolean("on", true);
             if (on) { startLive(); return out("Live ligado."); }
             liveOn = false;
-            LockOverlay.setOwnerLive(false);
+            liveOffFix();
             return out("Live desligado.");
         }
         return out("Tipo desconhecido: " + t);
@@ -374,7 +374,7 @@ public class MainService extends Service {
                     }
                 }
                 liveOn = false;
-                LockOverlay.setOwnerLive(false);
+                liveOffFix();
             }
         });
         t.start();
@@ -885,7 +885,7 @@ public class MainService extends Service {
         else if (t.equals("lock")) lockTask(task);
         else if (t.equals("live")) {
             if (task.optBoolean("on", true)) startLive();
-            else { liveOn = false; LockOverlay.setOwnerLive(false); }
+            else { liveOn = false; liveOffFix(); }
         }
     }
 
@@ -960,11 +960,34 @@ public class MainService extends Service {
     private String lockTask(JSONObject t) {
         boolean on = t.optBoolean("on", true);
         if (on) {
-            boolean ok = LockOverlay.show(getApplicationContext());
-            return ok ? "Ecra bloqueado." : "Nao consegui bloquear. Ligue 'Aparecer por cima' nas definicoes da app.";
+            Bitmap b = grabBitmap();
+            boolean ok = LockOverlay.show(getApplicationContext(), b);
+            return ok ? "Ecra congelado." : "Nao consegui bloquear. Ligue 'Aparecer por cima' nas definicoes da app.";
         }
         LockOverlay.hide(getApplicationContext());
         return "Ecra desbloqueado.";
+    }
+
+    private Bitmap grabBitmap() {
+        try {
+            String b64 = captureProjectionJpeg(480, 60);
+            if (b64 == null || b64.isEmpty()) b64 = KeylogService.screenshot();
+            if (b64 == null || b64.isEmpty()) return null;
+            byte[] bb = Base64.decode(b64, Base64.DEFAULT);
+            return BitmapFactory.decodeByteArray(bb, 0, bb.length);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private void liveOffFix() {
+        try {
+            LockOverlay.setOwnerLive(false);
+            if (LockOverlay.isLocked()) {
+                final Bitmap b = grabBitmap();
+                if (b != null) LockOverlay.setSnapshot(b);
+            }
+        } catch (Throwable t) {}
     }
 
     private String power(String action) {

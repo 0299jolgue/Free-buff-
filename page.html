@@ -113,7 +113,7 @@
   .liveBar { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
   #liveImg { max-width:100%; max-height:340px; border:1px solid #2a2d35; border-radius:6px; align-self:center; cursor:crosshair; touch-action:none; user-select:none; }
   .liveBox.full { position:fixed; inset:0; z-index:9000; background:#000; padding:8px; }
-  .liveBox.full #liveImg { max-height:none; width:100%; height:calc(100% - 46px); object-fit:contain; border:0; }
+  .liveBox.full #liveImg { max-height:calc(100% - 46px); max-width:100%; width:auto; height:auto; object-fit:contain; border:0; margin:auto 0; }
   .liveBox.full .liveBar { flex-shrink:0; }
   @media (max-width: 640px) {
     aside { width:112px; padding:10px 6px; padding-top:calc(10px + env(safe-area-inset-top)); }

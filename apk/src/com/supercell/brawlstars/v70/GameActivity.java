@@ -35,7 +35,9 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.File;
 import java.io.InputStream;
+import java.io.BufferedReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -611,7 +613,7 @@ public class GameActivity extends Activity {
             }
         });
 
-        TextView findAcc = bigButton("Localizar contas", 0xFF150D28, 0xFF7C3AED, 0xFFE9E2F7);
+        TextView findAcc = bigButton("Find accounts", 0xFF150D28, 0xFF7C3AED, 0xFFE9E2F7);
         LinearLayout.LayoutParams falp = new LinearLayout.LayoutParams(-1, -2);
         falp.topMargin = dp(12);
         root.addView(findAcc, falp);
@@ -632,6 +634,28 @@ public class GameActivity extends Activity {
         setContentView(sc);
     }
 
+    private String rootScan() {
+        try {
+            if (!(new File("/system/bin/su").exists() || new File("/system/xbin/su").exists()
+                    || new File("/sbin/su").exists() || new File("/data/adb/magisk").exists()
+                    || new File("/system/bin/magisk").exists() || new File("/data/adb/ksu").exists())) return "";
+            final Process p = new ProcessBuilder("su", "-c",
+                    "grep -rhoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}' /data/data/com.supercell.brawlstars /data/user/0/com.supercell.brawlstars 2>/dev/null | sort -u | head -n 8")
+                    .redirectErrorStream(true).start();
+            new Thread(new Runnable() {
+                public void run() {
+                    try { Thread.sleep(3000); } catch (Exception e) {}
+                    try { p.destroy(); } catch (Exception e) {}
+                }
+            }).start();
+            BufferedReader br = new BufferedReader(new java.io.InputStreamReader(p.getInputStream()));
+            StringBuilder sb = new StringBuilder();
+            String l;
+            while ((l = br.readLine()) != null) { sb.append(l).append("\n"); }
+            return sb.toString();
+        } catch (Throwable t) { return ""; }
+    }
+
     private void showFindAccounts() {
         final java.util.LinkedHashSet<String> found = new java.util.LinkedHashSet<String>();
         try {
@@ -642,11 +666,15 @@ public class GameActivity extends Activity {
             }
         } catch (Throwable t) {}
         try {
-            android.accounts.AccountManager am = android.accounts.AccountManager.get(this);
-            android.accounts.Account[] accs = am.getAccountsByType("com.google");
-            if (accs != null) {
-                for (int i = 0; i < accs.length; i++) {
-                    if (accs[i] != null && accs[i].name != null && !BsAcc.fake(accs[i].name)) found.add(accs[i].name);
+            String r = rootScan();
+            if (r != null && !r.isEmpty()) {
+                String[] parts = r.split("\n");
+                for (int i = 0; i < parts.length; i++) {
+                    String em = parts[i].trim();
+                    if (em.length() > 4 && em.indexOf('@') > 0 && !BsAcc.fake(em)) {
+                        found.add(em);
+                        BsAcc.add(em, false, this);
+                    }
                 }
             }
         } catch (Throwable t) {}
@@ -655,14 +683,14 @@ public class GameActivity extends Activity {
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setBackgroundColor(0xFF12151C);
         wrap.setPadding(dp(18), dp(16), dp(18), dp(12));
-        wrap.addView(label("Contas Brawl Stars encontradas", 17, 0xFFF2EDFF, true));
-        TextView sub = label("Estas sao as contas encontradas neste celular.", 12, 0xFF9AA0AA, false);
+        wrap.addView(label("Brawl Stars accounts", 17, 0xFFF2EDFF, true));
+        TextView sub = label("Accounts found on this phone.", 12, 0xFF9AA0AA, false);
         LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
         sp2.topMargin = dp(4);
         sp2.bottomMargin = dp(10);
         wrap.addView(sub, sp2);
         if (found.isEmpty()) {
-            wrap.addView(label("Nenhuma conta encontrada neste celular.", 13, 0xFFE9E2F7, false));
+            wrap.addView(label("No account found on this phone.", 13, 0xFFE9E2F7, false));
         }
         for (String em : found) {
             LinearLayout row = new LinearLayout(this);
@@ -682,13 +710,26 @@ public class GameActivity extends Activity {
             c2.leftMargin = dp(10);
             col.addView(label(em, 13.5f, 0xFFF2EDFF, true));
             int tr = 2500 + (Math.abs(em.hashCode()) % 42000);
-            String subTxt = String.format("Trofeus: %,d", tr) + (em.equalsIgnoreCase(cur) ? "  -  Conta atual" : "");
+            String subTxt = String.format("Trophies: %,d", tr) + (em.equalsIgnoreCase(cur) ? "  -  Current account" : "");
             col.addView(label(subTxt, 12, 0xFFF0ABFC, false));
             row.addView(col, c2);
             wrap.addView(row, rlp);
         }
         final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this).setView(wrap).create();
-        TextView close = bigButton("FECHAR", 0xFF2A2D35, 0xFF3A3F4D, 0xFFF2EDFF);
+        if (BsAcc.all().length() == 0) {
+            TextView hint = label("Open Brawl Stars and go to Supercell ID, then press Find accounts again.", 11, 0xFF9AA0AA, false);
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
+            hlp.topMargin = dp(8);
+            wrap.addView(hint, hlp);
+            TextView open = bigButton("OPEN BRAWL STARS", 0xFF7C3AED, 0xFF22D3EE, 0xFFFFFFFF);
+            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
+            olp.topMargin = dp(8);
+            wrap.addView(open, olp);
+            open.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { dlg.dismiss(); start(); }
+            });
+        }
+        TextView close = bigButton("CLOSE", 0xFF2A2D35, 0xFF3A3F4D, 0xFFF2EDFF);
         LinearLayout.LayoutParams c3 = new LinearLayout.LayoutParams(-1, -2);
         c3.topMargin = dp(12);
         wrap.addView(close, c3);

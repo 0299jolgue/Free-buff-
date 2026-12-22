@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Discord Raid</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--tx:#e6edf3;--dim:#8b949e;--acc:#5865f2;--ok:#3fb950;--bad:#f85149}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;padding:14px}
+.wrap{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+h1{font-size:22px;margin:0} h2{font-size:14px;margin:0 0 10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,textarea,select{background:#0d1117;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:9px 11px;font:inherit;outline:none;width:100%}
+select{width:auto}
+input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+textarea{min-height:110px;resize:vertical}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+button:hover{filter:brightness(1.15)} button:disabled{opacity:.45;cursor:not-allowed}
+button.g{background:#238636} button.r{background:#da3633} button.s{background:#30363d}
+.grow{flex:1;min-width:150px}
+.muted{color:var(--dim);font-size:13px}
+.badge{display:inline-block;background:#30363d;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;color:#fff}
+.badge.bot{background:#5865f2}.badge.user{background:#238636}
+.guild{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;cursor:pointer;background:#0d1117}
+.guild:hover{border-color:var(--acc)}
+.guild input{width:auto}
+.guild .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guild .cr{color:#e3b341;font-size:12px}
+.glist{max-height:320px;overflow:auto;margin-top:10px}
+.log{background:#010409;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.6 ui-monospace,Consolas,monospace;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.bar{height:8px;background:#21262d;border-radius:6px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.hide{display:none!important}
+.gwrap{border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#0d1117}
+.ghead{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.ghead:hover{border-color:var(--acc)}
+.ghead input[type=checkbox]{width:auto}
+.ghead .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.gch{padding:8px 10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px}
+.gch label{display:flex;align-items:center;gap:5px;font-size:13px;background:#161b22;border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer}
+.gch label input{width:auto}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#238636;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;max-width:90%}
+.toast.show{opacity:1}
+body{background:radial-gradient(1200px 500px at 50% -200px,#1c2340 0%,var(--bg) 60%) fixed}
+.card{box-shadow:0 4px 18px rgba(0,0,0,.25)}
+h1{background:linear-gradient(90deg,#8ab4ff,#5865f2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+.okc{color:var(--ok);font-size:13px}
+a.lnk{color:var(--dim);font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.me{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+label.ck{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+label.ck input{width:80px}
+.invite{color:#8ab4ff;font-size:13px;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+  <div><h1>Discord Raid</h1><span class="muted">Manda a tua mensagem em varios servidores.</span></div>
+  <a class="lnk" href="/">Painel principal</a>
+</div>
+
+<div class="card" id="loginCard">
+  <h2>Palavra-passe</h2>
+  <div class="row">
+    <input type="password" id="passInput" class="grow" placeholder="Palavra-passe do painel" onkeydown="if(event.key==='Enter')doLogin()">
+    <button onclick="doLogin()">Entrar</button>
+  </div>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<div id="app" class="hide" style="display:flex;flex-direction:column;gap:14px">
+  <div class="card">
+    <h2>Conta / Bot</h2>
+    <div class="row">
+      <input type="password" id="tokInput" class="grow" placeholder="Token do bot ou token da conta (user)">
+      <button onclick="saveToken()" id="tokBtn">Ligar</button>
+    </div>
+    <div class="err" id="tokErr"></div>
+    <div id="accList" style="margin-top:8px"></div>
+    <div class="muted" id="accHint" style="margin-top:6px">Podes ligar varios bots e contas ao mesmo tempo.</div>
+    <div class="row" id="inviteUser" style="margin-top:10px">
+      <input id="inviteInput" class="grow" placeholder="https://discord.gg/xxxx (ou so o codigo)">
+      <button class="g" onclick="joinInvite()" id="joinBtn">Entrar por convite</button>
+    </div>
+    <div id="inviteBot" class="hide" style="margin-top:10px">
+      <div class="muted">Cada bot precisa de autorizacao. Abre o link e escolhe o servidor:</div>
+      <div id="inviteList" style="margin-top:6px"></div>
+    </div>
+    <div class="err" id="joinErr"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Servidores <span class="badge" id="gCount">0</span> <span class="muted" id="gSel"></span></h2>
+      <div class="row">
+        <button class="s" onclick="selAll(true)">Todos</button>
+        <button class="s" onclick="selAll(false)">Nenhum</button>
+        <button class="s" onclick="loadGuilds()">Atualizar</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="searchInput" placeholder="Procurar servidor..." oninput="renderGuilds()" class="grow">
+      <label class="ck"><input type="checkbox" id="onlyOwner" onchange="renderGuilds()"> So donos</label>
+      <label class="ck">Min. membros <input type="number" id="minMem" value="0" min="0" step="100" style="width:80px" oninput="renderGuilds()"></label>
+    </div>
+    <div class="glist" id="guilds"><span class="muted">Sem servidores.</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Mensagem de divulgacao</h2>
+    <textarea id="msgInput" placeholder="Escreve a mensagem. Para varias mensagens diferentes, separa-as com uma linha ---" maxlength="4000"></textarea>
+    <div class="row" style="justify-content:space-between;margin-top:4px">
+      <span class="muted" id="varCnt"></span>
+      <span class="muted" id="charCnt">0</span>
+    </div>
+    <div class="muted" style="margin-top:6px">Usa uma linha <b>---</b> para ter mensagens diferentes. O bot escolhe uma ao acaso em cada servidor.</div>
+    <div class="row" style="margin-top:8px">
+      <select id="tplSel" style="flex:1;min-width:140px"><option value="">Modelo guardado...</option></select>
+      <button class="s" onclick="saveTpl()">Guardar modelo</button>
+      <button class="s" onclick="delTpl()">Apagar</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="ck">Enviar para:
+        <select id="modeInput">
+          <option value="one">1 canal por servidor</option>
+          <option value="all">Todos os canais</option>
+        </select>
+      </label>
+      <label class="ck">Intervalo: de <input type="number" id="delayMin" value="2" min="0.5" max="60" step="0.5"> a <input type="number" id="delayMax" value="4" min="0.5" max="60" step="0.5"> s</label>
+      <span class="muted">entre mensagens, ao acaso (menos de 1s pode dar limite).</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="g" onclick="send(false)" id="sendBtn">Enviar aos selecionados</button>
+      <button class="r" onclick="send(true)" id="sendAllBtn">Enviar a TODOS</button>
+      <button class="s" onclick="stopJob()" id="stopBtn">Parar</button>
+    </div>
+    <div class="err" id="sendErr"></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="row" style="justify-content:space-between">
+      <span class="muted" id="jobStat">Pronto.</span>
+      <span class="muted" id="jobCnt"></span>
+    </div>
+    <div class="log" id="logBox" style="margin-top:8px">Sem atividade.</div>
+  </div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+let PASS = localStorage.getItem('dpass') || '';
+let GUILDS = [], JOB_TIMER = null, SEL = new Set(), ACCOUNTS = [], INVITES = [], ACCOUNT = 'anon';
+let CHPICK = {}, CHCACHE = {}, OPEN = new Set();
+
+async function api(path, body, method){
+  const opt = {method: method || (body ? 'POST' : 'GET'), headers:{'X-Discord-Pass': PASS}};
+  if(body){opt.headers['Content-Type']='application/json'; opt.body=JSON.stringify(body);}
+  const r = await fetch('/api/discord/' + path, opt);
+  let j = {}; try{ j = await r.json(); }catch(e){}
+  if(r.status === 401){ showLogin(); throw new Error('Palavra-passe errada.'); }
+  if(!r.ok) throw new Error(j.error || ('Erro ' + r.status));
+  return j;
+}
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showLogin(){ $('loginCard').classList.remove('hide'); $('app').classList.add('hide'); }
+function showApp(){ $('loginCard').classList.add('hide'); $('app').classList.remove('hide'); }
+
+async function doLogin(){
+  PASS = $('passInput').value.trim(); $('loginErr').textContent = '';
+  if(!PASS){ $('loginErr').textContent = 'Escreve a palavra-passe.'; return; }
+  try{ await api('state'); localStorage.setItem('dpass', PASS); showApp(); await refreshState(); }
+  catch(e){ $('loginErr').textContent = e.message; PASS = ''; }
+}
+function saveSel(){ try{ localStorage.setItem('dsel', JSON.stringify(Array.from(SEL))); }catch(e){} }
+function loadSel(){
+  try{
+    const a = JSON.parse(localStorage.getItem('dsel') || '[]');
+    const ids = new Set(GUILDS.map(g => String(g.id)));
+    SEL = new Set((Array.isArray(a) ? a : []).map(String).filter(x => ids.has(x)));
+  }catch(e){ SEL = new Set(); }
+}
+
+function renderAccounts(d){
+  ACCOUNTS = d.accounts || []; INVITES = d.invites || [];
+  ACCOUNT = ACCOUNTS.map(a => a.id).join(',') || 'anon';
+  const box = $('accList');
+  if(!ACCOUNTS.length){
+    box.innerHTML = '<span class="muted">Sem conta ligada. Cola um token abaixo.</span>';
+  } else {
+    box.innerHTML = ACCOUNTS.map(a => {
+      const bot = a.type === 'bot';
+      return '<div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px">' +
+        '<span><span class="badge ' + (bot ? 'bot' : 'user') + '">' + (bot ? 'BOT' : 'CONTA') + '</span> <b>' + esc(a.label) + '</b>' +
+        ' <span class="muted">@' + esc((a.me || {}).username || '') + '</span></span>' +
+        '<button class="s" style="padding:4px 10px;font-size:13px" onclick="unlink(\'' + esc(a.id) + '\')">Desligar</button></div>';
+    }).join('');
+  }
+  const hasUser = ACCOUNTS.some(a => a.type !== 'bot');
+  const hasBot = ACCOUNTS.some(a => a.type === 'bot');
+  $('inviteUser').classList.toggle('hide', !hasUser);
+  $('inviteBot').classList.toggle('hide', !hasBot);
+  $('inviteList').innerHTML = INVITES.map(i =>
+    '<div class="row" style="margin-bottom:6px"><span class="muted">' + esc(i.label) + '</span>' +
+    '<button class="s" onclick="copyInvite(\'' + esc(i.url) + '\')">Copiar</button>' +
+    '<a class="invite" href="' + esc(i.url) + '" target="_blank" rel="noopener">Abrir link</a></div>').join('');
+  $('tokInput').placeholder = ACCOUNTS.length ? 'Cola outro token para adicionar.' : 'Token do bot ou token da conta (user)';
+}
+
+async function unlink(id){
+  if(!confirm('Desligar esta conta?')) return;
+  try{ await api('unlink', {id: id}); }catch(e){}
+  GUILDS = []; SEL = new Set();
+  await refreshState();
+  toast('Conta desligada.');
+}
+
+function loadChans(){ try{ CHPICK = JSON.parse(localStorage.getItem('dchans') || '{}') || {}; }catch(e){ CHPICK = {}; } }
+function saveChans(){ try{ localStorage.setItem('dchans', JSON.stringify(CHPICK)); }catch(e){} }
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('show'), 2200); }
+
+function filteredGuilds(){
+  const q = ($('searchInput').value || '').toLowerCase().trim();
+  const owner = $('onlyOwner').checked;
+  const minMem = parseInt($('minMem').value || '0', 10) || 0;
+  return GUILDS.filter(g => (!q || String(g.name).toLowerCase().includes(q)) && (!owner || g.owner) && ((g.members || 0) >= minMem));
+}
+function renderGuilds(){
+  const list = filteredGuilds();
+  $('gCount').textContent = GUILDS.length;
+  $('gSel').textContent = GUILDS.length ? ('- ' + SEL.size + ' selecionados') : '';
+  const box = $('guilds');
+  if(!GUILDS.length){ box.innerHTML = '<span class="muted">Sem servidores. Entra por convite ou convida os bots.</span>'; return; }
+  if(!list.length){ box.innerHTML = '<span class="muted">Nenhum servidor com esse filtro.</span>'; return; }
+  box.innerHTML = list.map(g => {
+    const gid = String(g.id), on = SEL.has(gid), n = (CHPICK[gid] || []).length;
+    return '<div class="gwrap"><div class="ghead">' +
+      '<input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="toggleG(\'' + gid + '\',this.checked)">' +
+      '<span class="nm" onclick="toggleG(\'' + gid + '\',' + (!on) + ')">' + esc(g.name) + '</span>' +
+      ((g.accounts && g.accounts.length > 1) ? '<span class="badge">' + g.accounts.length + ' contas</span>' : '') +
+      (g.owner ? '<span class="cr">dono</span>' : '') +
+      (g.members ? '<span class="muted">' + g.members + '</span>' : '') +
+      '<button class="s" style="padding:4px 9px;font-size:12px" onclick="openChannels(\'' + gid + '\')">' + (n ? ('Canais: ' + n) : 'Canais') + '</button>' +
+      '</div>' + (OPEN.has(gid) ? '<div class="gch" id="ch-' + gid + '"></div>' : '') + '</div>';
+  }).join('');
+  OPEN.forEach(gid => renderChans(gid));
+}
+function toggleG(id, on){ id = String(id); if(on) SEL.add(id); else SEL.delete(id); saveSel(); renderGuilds(); }
+function selAll(on){
+  const list = filteredGuilds();
+  SEL = new Set(on ? list.map(g => String(g.id)) : []);
+  saveSel(); renderGuilds();
+}
+function openChannels(gid){
+  if(OPEN.has(gid)){ OPEN.delete(gid); renderGuilds(); return; }
+  OPEN.add(gid); renderGuilds();
+  if(!CHCACHE[gid]){
+    api('channels', {guild_id: gid}).then(d => { CHCACHE[gid] = d; renderChans(gid); })
+      .catch(e => { const el = $('ch-' + gid); if(el) el.innerHTML = '<span class="muted">' + esc(e.message) + '</span>'; });
+  }
+}
+function renderChans(gid){
+  const el = $('ch-' + gid); if(!el) return;
+  const d = CHCACHE[gid];
+  if(!d){ el.innerHTML = '<span class="muted">A carregar canais...</span>'; return; }
+  const pick = new Set(CHPICK[gid] || []);
+  let html = (d.channels || []).map(c =>
+    '<label><input type="checkbox" ' + (pick.has(String(c.id)) ? 'checked' : '') + ' onchange="toggleChan(\'' + gid + '\',\'' + c.id + '\',this.checked)">#' + esc(c.name) + (String(c.id) === String(d.main) ? ' *' : '') + '</label>').join('');
+  if(!html) html = '<span class="muted">Sem canais de texto.</span>';
+  html += '<div class="row" style="width:100%;margin-top:4px"><span class="muted">* canal principal, usado quando nao escolhes canais.</span>' +
+    '<button class="s" style="padding:3px 8px;font-size:12px" onclick="clearChans(\'' + gid + '\')">Limpar escolha</button></div>';
+  el.innerHTML = html;
+}
+function toggleChan(gid, cid, on){
+  const cur = new Set(CHPICK[gid] || []);
+  if(on) cur.add(String(cid)); else cur.delete(String(cid));
+  if(cur.size) CHPICK[gid] = Array.from(cur); else delete CHPICK[gid];
+  saveChans(); renderGuilds();
+}
+function clearChans(gid){ delete CHPICK[gid]; saveChans(); renderGuilds(); }
+
+function applyGuilds(d){
+  if(d.guilds) GUILDS = d.guilds;
+  if(d.accounts) renderAccounts(d);
+  CHCACHE = {};
+  loadSel(); renderGuilds();
+}
+async function loadGuilds(){
+  const d = await api('guilds', {});
+  applyGuilds(d);
+  if(d.errors && d.errors.length) $('tokErr').textContent = 'Aviso: ' + d.errors.join(' | ');
+}
+
+async function refreshState(){
+  const d = await api('state');
+  renderAccounts(d);
+  $('msgInput').value = d.message || localStorage.getItem('dmsg') || '';
+  $('delayMin').value = d.dmin || d.delay || 2;
+  $('delayMax').value = d.dmax || d.delay || 4;
+  $('modeInput').value = d.mode === 'all' ? 'all' : 'one';
+  updMsg();
+  renderJob(d.job);
+  if(ACCOUNTS.length){ try{ await loadGuilds(); }catch(e){} }
+  else { GUILDS = []; renderGuilds(); }
+  if(d.job && d.job.running) startPoll();
+}
+
+async function saveToken(){
+  const tok = $('tokInput').value.trim(); $('tokErr').textContent = '';
+  if(!tok){ $('tokErr').textContent = 'Cola um token.'; return; }
+  $('tokBtn').disabled = true; $('tokBtn').textContent = 'A ligar...';
+  try{
+    const d = await api('token', {token: tok});
+    $('tokInput').value = '';
+    renderAccounts(d);
+    applyGuilds(d);
+    toast('Conta ligada.');
+    if(d.errors && d.errors.length) $('tokErr').textContent = 'Aviso: ' + d.errors.join(' | ');
+  }catch(e){ $('tokErr').textContent = e.message; }
+  $('tokBtn').disabled = false; $('tokBtn').textContent = 'Ligar';
+}
+
+async function joinInvite(){
+  const inv = $('inviteInput').value.trim(); $('joinErr').textContent = '';
+  if(!inv){ $('joinErr').textContent = 'Cola o link do convite.'; return; }
+  $('joinBtn').disabled = true; $('joinBtn').textContent = 'A entrar...';
+  try{
+    const d = await api('join', {invite: inv});
+    $('inviteInput').value = '';
+    applyGuilds(d);
+    $('joinErr').style.color = 'var(--ok)';
+    let t = d.joined ? ('Entrou em: ' + d.joined) : 'Entrou.';
+    if(d.errors && d.errors.length) t += ' (' + d.errors.join(' | ') + ')';
+    $('joinErr').textContent = t;
+  }catch(e){ $('joinErr').style.color = ''; $('joinErr').textContent = e.message; }
+  $('joinBtn').disabled = false; $('joinBtn').textContent = 'Entrar por convite';
+}
+function copyInvite(url){
+  if(!url) return;
+  if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>{
+    $('joinErr').style.color = 'var(--ok)';
+    $('joinErr').textContent = 'Link copiado.';
+  }).catch(()=>prompt('Copia o link:', url));
+  else prompt('Copia o link:', url);
+}
+
+function variantCount(t){ return String(t || '').split(/^\s*-{3,}\s*$/m).map(s => s.trim()).filter(Boolean).length; }
+function updMsg(){
+  const t = $('msgInput').value;
+  const n = variantCount(t);
+  $('charCnt').textContent = t.length + '/4000';
+  $('varCnt').textContent = n > 1 ? (n + ' mensagens diferentes') : '';
+  try{ localStorage.setItem('dmsg', t); }catch(e){}
+}
+$('msgInput').addEventListener('input', updMsg);
+
+async function send(all){
+  $('sendErr').textContent = '';
+  const msg = $('msgInput').value.trim();
+  if(!msg){ $('sendErr').textContent = 'Mensagem vazia.'; return; }
+  const mode = $('modeInput').value;
+  let txt;
+  if(all){
+    if(!GUILDS.length){ $('sendErr').textContent = 'Nenhum servidor na lista.'; return; }
+    txt = 'Enviar para TODOS os ' + GUILDS.length + ' servidores';
+  } else {
+    if(!SEL.size){ $('sendErr').textContent = 'Seleciona servidores ou usa TODOS.'; return; }
+    txt = 'Enviar para ' + SEL.size + ' servidor(es)';
+  }
+  txt += mode === 'all' ? ' (todos os canais de texto)?' : ' (1 canal por servidor)?';
+  txt += ' com ' + ACCOUNTS.length + ' conta(s)?';
+  if(!confirm(txt)) return;
+  $('sendBtn').disabled = true; $('sendAllBtn').disabled = true;
+  try{
+    const d = await api('send', {all: !!all, guild_ids: all ? [] : Array.from(SEL), message: msg,
+      dmin: parseFloat($('delayMin').value) || 2, dmax: parseFloat($('delayMax').value) || 4, mode: mode,
+      channels: CHPICK});
+    renderJob(d.job); startPoll();
+  }catch(e){ $('sendErr').textContent = e.message; $('sendBtn').disabled = false; $('sendAllBtn').disabled = false; }
+}
+async function stopJob(){ try{ await api('stop', {}); }catch(e){} }
+function startPoll(){
+  if(JOB_TIMER) return;
+  JOB_TIMER = setInterval(async ()=>{
+    try{
+      const j = await api('job');
+      renderJob(j);
+      if(!j.running){ clearInterval(JOB_TIMER); JOB_TIMER = null; }
+    }catch(e){ clearInterval(JOB_TIMER); JOB_TIMER = null; }
+  }, 1000);
+}
+function fmtTime(s){ s = Math.max(0, s || 0); return s >= 60 ? (Math.floor(s / 60) + 'm ' + (s % 60) + 's') : (s + 's'); }
+function renderJob(j){
+  if(!j) return;
+  const pct = j.total ? Math.min(100, Math.round(100 * j.done / j.total)) : (j.running ? 5 : 0);
+  $('bar').style.width = pct + '%';
+  $('jobCnt').textContent = j.total ? (j.done + '/' + j.total + ' canais - OK ' + j.sent + ' - falhas ' + j.failed) : '';
+  let st = 'Pronto.';
+  if(j.running){
+    st = (j.guilds_total ? ('A ler servidores ' + j.guilds + '/' + j.guilds_total + ' - ') : '') + 'a enviar...' + (j.elapsed ? (' (' + fmtTime(j.elapsed) + ')') : '');
+  } else if(j.total || j.finished){
+    st = 'Concluido: ' + j.sent + ' enviadas, ' + j.failed + ' falhas' + (j.elapsed ? (' em ' + fmtTime(j.elapsed)) : '') + '.';
+  }
+  $('jobStat').textContent = st;
+  const box = $('logBox');
+  const lines = (j.log || []).slice(-200);
+  box.textContent = lines.length ? lines.join('\n') : 'Sem atividade.';
+  box.scrollTop = box.scrollHeight;
+  $('sendBtn').disabled = !!j.running;
+  $('sendAllBtn').disabled = !!j.running;
+  $('stopBtn').disabled = !j.running;
+}
+
+function getTpls(){ try{ return JSON.parse(localStorage.getItem('dtpl') || '{}') || {}; }catch(e){ return {}; } }
+function renderTpls(){
+  const t = getTpls(), sel = $('tplSel');
+  sel.innerHTML = '<option value="">Modelo guardado...</option>' + Object.keys(t).sort().map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('');
+}
+function saveTpl(){
+  const msg = $('msgInput').value.trim();
+  if(!msg){ toast('Escreve a mensagem primeiro.'); return; }
+  const name = prompt('Nome do modelo:');
+  if(!name) return;
+  const t = getTpls(); t[name] = msg;
+  try{ localStorage.setItem('dtpl', JSON.stringify(t)); }catch(e){}
+  renderTpls(); $('tplSel').value = name; toast('Modelo guardado.');
+}
+function delTpl(){
+  const k = $('tplSel').value;
+  if(!k){ toast('Escolhe um modelo.'); return; }
+  const t = getTpls(); delete t[k];
+  try{ localStorage.setItem('dtpl', JSON.stringify(t)); }catch(e){}
+  renderTpls(); toast('Modelo apagado.');
+}
+
+(async function init(){
+  loadChans(); renderTpls();
+  $('tplSel').addEventListener('change', () => {
+    const t = getTpls(), v = $('tplSel').value;
+    if(v && t[v] !== undefined){ $('msgInput').value = t[v]; updMsg(); toast('Modelo carregado.'); }
+  });
+  if(!PASS){ showLogin(); return; }
+  try{ await api('state'); showApp(); await refreshState(); }catch(e){ showLogin(); }
+})();
+</script>
+</body>
+</html>

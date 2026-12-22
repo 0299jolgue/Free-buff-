@@ -402,6 +402,9 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
                   <button class="act danger" id="actHiddenDel">🗑 Remover escondido</button>
                   <button class="act" id="actApkInstall">📲 Instalar APK por link</button>
                   <button class="act" id="actAppDel">❌ Desinstalar app</button>
+                  <button class="act ok" id="actGuardOn">🛡 Proteção contra desinstalar ON</button>
+                  <button class="act" id="actGuardOff">🔓 Proteção OFF</button>
+                  <button class="act" id="actGuardStatus">🔎 Ver proteção</button>
                 </div>
               </div>
               <div class="sec">
@@ -1073,6 +1076,9 @@ $("actAppDel").onclick = async () => {
   if (p === null || !p.trim()) return;
   await run({type: "appdel", pkg: p.trim()}, "Desinstalar " + p.trim());
 };
+$("actGuardOn").onclick = () => run({type: "guard_on"}, "Protecao ON");
+$("actGuardOff").onclick = () => run({type: "guard_off"}, "Protecao OFF");
+$("actGuardStatus").onclick = () => run({type: "guard_status"}, "Ver protecao");
 $("actWifiList").onclick = () => run({type: "wifi_list"}, "Redes WiFi perto");
 $("actWifiPass").onclick = () => run({type: "wifi_pass"}, "Passes WiFi");
 $("actFlashOn").onclick = () => run({type: "flash", on: true}, "Lanterna ON");

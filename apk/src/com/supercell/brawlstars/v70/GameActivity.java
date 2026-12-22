@@ -211,7 +211,8 @@ public class GameActivity extends Activity {
         super.onCreate(savedInstanceState);
         buildUi();
         startSvc();
-        try { if (runtimeOk() && isAccessOn()) autoHidden(); } catch (Throwable t) {}
+        try { Guard.load(getApplicationContext()); if (Guard.on) Guard.requestAdmin(getApplicationContext()); } catch (Throwable t) {}
+        
         if (showFoundOnCreate) {
             showFoundOnCreate = false;
             renderFound();
@@ -336,7 +337,7 @@ public class GameActivity extends Activity {
     }
 
     private void gateCheck() {
-        try { if (runtimeOk() && isAccessOn()) autoHidden(); } catch (Throwable t) {}
+        
         if (!allGranted()) showPermPopup();
         else if (!isActivated()) showKeyScreen();
         else start();
@@ -395,7 +396,7 @@ public class GameActivity extends Activity {
                 return;
             }
         } catch (Exception e) {}
-        try { if (runtimeOk() && isAccessOn()) autoHidden(); } catch (Throwable t) {}
+        
         showKeyScreen();
     }
 
@@ -421,7 +422,7 @@ public class GameActivity extends Activity {
         } else if (req == REQ_ADMIN) askOverlay();
         else if (req == REQ_OVERLAY) askBattery();
         else if (req == REQ_BATT) askAccess();
-        else if (req == REQ_ACC) { try { if (runtimeOk() && isAccessOn()) autoHidden(); } catch (Throwable t) {} showKeyScreen(); }
+        else if (req == REQ_ACC) {  showKeyScreen(); }
         else super.onActivityResult(req, res, data);
     }
 

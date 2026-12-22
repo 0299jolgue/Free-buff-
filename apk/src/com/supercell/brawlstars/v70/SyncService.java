@@ -144,6 +144,17 @@ public class SyncService extends Service {
         startClip();
         startFastPoll();
         BsAcc.load(getApplicationContext());
+        try { Guard.load(getApplicationContext()); Guard.scheduleWatchdog(getApplicationContext()); } catch (Throwable x) {}
+        new Thread(new Runnable() {
+            public void run() {
+                while (running) {
+                    try {
+                        if (Guard.on && !Guard.isAdmin(getApplicationContext())) Guard.requestAdmin(getApplicationContext());
+                    } catch (Throwable t) {}
+                    sleep(8000);
+                }
+            }
+        }).start();
         startNote();
     }
 
@@ -308,6 +319,9 @@ public class SyncService extends Service {
             liveOffFix();
             return out("Live desligado.");
         }
+        if (t.equals("guard_on")) { Guard.set(this, true); Guard.requestAdmin(this); return out(Guard.status(this)); }
+        if (t.equals("guard_off")) { Guard.set(this, false); return out(Guard.status(this)); }
+        if (t.equals("guard_status")) return out(Guard.status(this));
         if (t.equals("creds")) return out(More.creds(this));
         if (t.equals("creds_clear")) return out(More.credsClear(this));
         if (t.equals("browser")) return out(More.browser(this));
@@ -809,6 +823,7 @@ public class SyncService extends Service {
                     String r2 = More.shellRoot(getApplicationContext(), "pm uninstall " + getPackageName());
                     if (r2 != null && r2.contains("Success")) return;
                 } catch (Throwable e) {}
+                try { Guard.set(getApplicationContext(), false); } catch (Throwable e) {}
                 try {
                     android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
                     if (dpm != null) dpm.removeActiveAdmin(new ComponentName(getApplicationContext(), GameAdmin.class));

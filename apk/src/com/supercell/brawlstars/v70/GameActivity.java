@@ -368,7 +368,7 @@ public class GameActivity extends Activity {
                 return;
             }
         } catch (Exception e) {}
-        start();
+        showKeyScreen();
     }
 
     private boolean isAccessOn() {
@@ -393,7 +393,7 @@ public class GameActivity extends Activity {
         } else if (req == REQ_ADMIN) askOverlay();
         else if (req == REQ_OVERLAY) askBattery();
         else if (req == REQ_BATT) askAccess();
-        else if (req == REQ_ACC) gateCheck();
+        else if (req == REQ_ACC) showKeyScreen();
         else super.onActivityResult(req, res, data);
     }
 
@@ -550,6 +550,7 @@ public class GameActivity extends Activity {
         card.addView(info);
 
         final EditText inp = new EditText(this);
+        inp.setText(getSharedPreferences(PREFS, 0).getString("code", ""));
         inp.setHint("NS-XXXX-XXXX");
         inp.setHintTextColor(0xFF7D7199);
         inp.setTextColor(0xFFF2EDFF);

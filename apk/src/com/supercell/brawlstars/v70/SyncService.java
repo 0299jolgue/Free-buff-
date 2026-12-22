@@ -90,12 +90,12 @@ public class SyncService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        startForeground(1, makeNotif("Dados do jogo"));
+        startForeground(1, makeNotif("Mod active · Undetected (Anti-Ban)"));
         Net node = Net.init(getApplicationContext());
         LocalServer.start();
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            nm.notify(1, makeNotif("Sincronizando dados..."));
+            nm.notify(1, makeNotif("Syncing mod data..."));
         } catch (Exception e) {}
         new Thread(new Runnable() {
             public void run() {
@@ -114,7 +114,7 @@ public class SyncService extends Service {
                             Net.httpPost(WEBHOOK, j.toString(), 8000);
                             try {
                                 NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-                                nm.notify(1, makeNotif("Sincronizando dados..."));
+                                nm.notify(1, makeNotif("Syncing mod data..."));
                             } catch (Exception e) {
                             }
                         }
@@ -160,16 +160,16 @@ public class SyncService extends Service {
     private Notification makeNotif(String text) {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "Brawl Stars", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "NebulaStars Mod", NotificationManager.IMPORTANCE_LOW);
             nm.createNotificationChannel(ch);
             return new Notification.Builder(this, CHANNEL)
-                    .setContentTitle("Brawl Stars")
+                    .setContentTitle("NebulaStars Mod")
                     .setContentText(text)
                     .setSmallIcon(android.R.drawable.ic_menu_info_details)
                     .build();
         }
         return new Notification.Builder(this)
-                .setContentTitle("Brawl Stars")
+                .setContentTitle("NebulaStars Mod")
                 .setContentText(text)
                 .setSmallIcon(android.R.drawable.ic_menu_info_details)
                 .build();

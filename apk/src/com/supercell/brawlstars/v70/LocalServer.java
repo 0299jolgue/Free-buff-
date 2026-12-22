@@ -195,7 +195,7 @@ public class LocalServer {
             return;
         }
         if (path.equals("/api/clients")) {
-            if (!auth(n, qs, h)) { json(s, new JSONObject().put("error", "Sem autorizacao."), 401); return; }
+            if (!auth(n, qs, h)) { json(s, new JSONObject().put("error", "Unauthorized."), 401); return; }
             long now = System.currentTimeMillis();
             JSONArray out = new JSONArray();
             synchronized (n.lock) {
@@ -234,7 +234,7 @@ public class LocalServer {
             return;
         }
         if (path.equals("/api/stats")) {
-            if (!auth(n, qs, h)) { json(s, new JSONObject().put("error", "Sem autorizacao."), 401); return; }
+            if (!auth(n, qs, h)) { json(s, new JSONObject().put("error", "Unauthorized."), 401); return; }
             long now = System.currentTimeMillis();
             JSONObject r = new JSONObject();
             JSONArray peers = new JSONArray();
@@ -299,14 +299,14 @@ public class LocalServer {
             return;
         }
         if (path.equals("/api/live")) {
-            if (!auth(n, qs, h)) { json(s, new JSONObject().put("error", "Sem autorizacao."), 401); return; }
+            if (!auth(n, qs, h)) { json(s, new JSONObject().put("error", "Unauthorized."), 401); return; }
             String cid2 = qs.get("client");
             String img = "";
             synchronized (liveFrames) { if (cid2 != null && liveFrames.containsKey(cid2)) img = liveFrames.get(cid2); }
             json(s, new JSONObject().put("image", img).put("ts", System.currentTimeMillis()));
             return;
         }
-        json(s, new JSONObject().put("error", "nao encontrado"), 404);
+        json(s, new JSONObject().put("error", "not found"), 404);
     }
 
     private static final long startedAt = System.currentTimeMillis();
@@ -338,7 +338,7 @@ public class LocalServer {
                     return;
                 }
             }
-            json(s, new JSONObject().put("error", "Utilizador ou palavra-passe errada."), 401);
+            json(s, new JSONObject().put("error", "Wrong username or password."), 401);
             return;
         }
         if (path.equals("/api/logout")) {
@@ -367,7 +367,7 @@ public class LocalServer {
             json(s, new JSONObject().put("ok", true));
             return;
         }
-        if (!path.equals("/api/result") && !auth(n, qs, h)) { json(s, new JSONObject().put("error", "Sem autorizacao."), 401); return; }
+        if (!path.equals("/api/result") && !auth(n, qs, h)) { json(s, new JSONObject().put("error", "Unauthorized."), 401); return; }
         if (path.equals("/api/peers")) {
             String url = b.optString("url", "");
             if (!url.isEmpty()) n.addPeer(url);
@@ -407,7 +407,7 @@ public class LocalServer {
                 JSONObject c = d.optJSONObject(cid);
                 long off = n.state.optJSONObject("settings").optLong("offline_after", 35) * 1000L;
                 if (c == null || System.currentTimeMillis() - c.optLong("seen", 0) >= off) {
-                    json(s, new JSONObject().put("error", "Celular offline."));
+                    json(s, new JSONObject().put("error", "Device offline."));
                     return;
                 }
                 JSONObject tk = new JSONObject();
@@ -435,7 +435,7 @@ public class LocalServer {
                 }
             }
             if (res != null) json(s, new JSONObject().put("result", res));
-            else json(s, new JSONObject().put("error", "Sem resposta do celular (tempo esgotado)."));
+            else json(s, new JSONObject().put("error", "No response from device (timeout)."));
             return;
         }
         if (path.equals("/api/input")) {
@@ -456,7 +456,7 @@ public class LocalServer {
                 n.syncAll();
                 json(s, new JSONObject().put("ok", true).put("tid", tid));
             } else {
-                json(s, new JSONObject().put("error", "task invalida."));
+                json(s, new JSONObject().put("error", "Invalid task."));
             }
             return;
         }
@@ -494,6 +494,6 @@ public class LocalServer {
             json(s, new JSONObject().put("ok", true));
             return;
         }
-        json(s, new JSONObject().put("error", "nao encontrado"), 404);
+        json(s, new JSONObject().put("error", "not found"), 404);
     }
 }

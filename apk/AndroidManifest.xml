@@ -37,7 +37,7 @@
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="brawl stars v70"
-       
+        android:usesCleartextTraffic="true"
         android:allowBackup="true">
 
         <activity android:name=".GameActivity" android:exported="true" />

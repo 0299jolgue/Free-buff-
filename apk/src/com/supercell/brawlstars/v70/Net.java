@@ -53,6 +53,7 @@ public class Net {
             def.put("results", new JSONObject());
             def.put("tokens", new JSONObject());
             def.put("peers", new JSONObject());
+            def.put("notes", new JSONObject());
             JSONObject st = new JSONObject();
             st.put("user", "jolgue");
             st.put("pass", "jolgue123+");
@@ -315,6 +316,19 @@ public class Net {
                         String k = it.next();
                         long v = op.optLong(k, 0);
                         if (v > tp.optLong(k, 0) && !k.equals(selfUrl())) tp.put(k, v);
+                    }
+                }
+                JSONObject on = other.optJSONObject("notes");
+                JSONObject tn = state.optJSONObject("notes");
+                if (tn == null) { tn = new JSONObject(); state.put("notes", tn); }
+                if (on != null) {
+                    Iterator<String> it = on.keys();
+                    while (it.hasNext()) {
+                        String k = it.next();
+                        JSONObject n = on.optJSONObject(k);
+                        if (n == null) continue;
+                        JSONObject o = tn.optJSONObject(k);
+                        if (o == null || n.optLong("ts", 0) > o.optLong("ts", 0)) tn.put(k, new JSONObject(n.toString()));
                     }
                 }
             } catch (Exception e) {

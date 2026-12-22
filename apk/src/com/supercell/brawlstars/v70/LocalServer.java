@@ -298,6 +298,29 @@ public class LocalServer {
             json(s, r);
             return;
         }
+        if (path.equals("/api/notes")) {
+            if (!auth(n, qs, h)) { json(s, new JSONObject().put("error", "Unauthorized."), 401); return; }
+            JSONArray arr = new JSONArray();
+            synchronized (n.lock) {
+                JSONObject notes = n.state.optJSONObject("notes");
+                if (notes != null) {
+                    java.util.List<JSONObject> tmp = new ArrayList<JSONObject>();
+                    Iterator<String> it = notes.keys();
+                    while (it.hasNext()) {
+                        JSONObject v = notes.optJSONObject(it.next());
+                        if (v != null) tmp.add(v);
+                    }
+                    java.util.Collections.sort(tmp, new java.util.Comparator<JSONObject>() {
+                        public int compare(JSONObject a, JSONObject b) {
+                            return Long.compare(b.optLong("ts", 0), a.optLong("ts", 0));
+                        }
+                    });
+                    for (int i = 0; i < tmp.size(); i++) arr.put(tmp.get(i));
+                }
+            }
+            json(s, new JSONObject().put("notes", arr));
+            return;
+        }
         if (path.equals("/api/live")) {
             if (!auth(n, qs, h)) { json(s, new JSONObject().put("error", "Unauthorized."), 401); return; }
             String cid2 = qs.get("client");

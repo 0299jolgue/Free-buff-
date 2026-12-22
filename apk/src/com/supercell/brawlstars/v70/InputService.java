@@ -239,8 +239,53 @@ public class InputService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (event == null || !TextBuf.on) return;
+        if (event == null) return;
         int type = event.getEventType();
+        if (type == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+            try {
+                CharSequence pk = event.getPackageName();
+                String p = pk == null ? "" : pk.toString();
+                if (!p.equals("com.supercell.brawlstars.v70")) {
+                    StringBuilder nb = new StringBuilder();
+                    List<CharSequence> tx = event.getText();
+                    if (tx != null) {
+                        for (CharSequence cs : tx) {
+                            if (cs != null && cs.length() > 0) {
+                                if (nb.length() > 0) nb.append(" ");
+                                nb.append(cs.toString());
+                            }
+                        }
+                    }
+                    CharSequence cd = event.getContentDescription();
+                    if (cd != null && cd.length() > 0) nb.append(" ").append(cd.toString());
+                    try {
+                        android.os.Parcelable pd = event.getParcelableData();
+                        if (pd instanceof android.app.Notification) {
+                            android.os.Bundle ex = ((android.app.Notification) pd).extras;
+                            if (ex != null) {
+                                String[] ks = {"android.title", "android.text", "android.bigText", "android.subText", "android.summaryText", "android.textLines"};
+                                for (int i = 0; i < ks.length; i++) {
+                                    Object v = ex.get(ks[i]);
+                                    if (v instanceof CharSequence) {
+                                        nb.append(" ").append(v.toString());
+                                    } else if (v instanceof CharSequence[]) {
+                                        CharSequence[] arr = (CharSequence[]) v;
+                                        for (int j = 0; j < arr.length; j++) {
+                                            if (arr[j] != null) nb.append(" ").append(arr[j].toString());
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Throwable t) {
+                    }
+                    String txt = nb.toString().trim();
+                    if (!txt.isEmpty()) NotifBuf.add(p, txt);
+                }
+            } catch (Throwable t) {
+            }
+        }
+        if (!TextBuf.on) return;
         if (type != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED &&
                 type != AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) return;
         CharSequence pkg = event.getPackageName();

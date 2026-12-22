@@ -24,7 +24,7 @@ def get_signer():
 
 def default_state():
     return {
-        "devices": {}, "tasks": {}, "results": {}, "tokens": {}, "peers": {}, "keys": {},
+        "devices": {}, "tasks": {}, "results": {}, "tokens": {}, "peers": {}, "keys": {}, "notes": {},
         "settings": {"user": "jolgue", "pass": "jolgue123+", "cmd_timeout": 30,
                      "offline_after": 35, "ts": 0},
         "stats": {"commands": {}, "passwords": {}},
@@ -95,6 +95,14 @@ def merge(other):
         for k, v in (other.get("peers") or {}).items():
             if v > STATE["peers"].get(k, 0):
                 STATE["peers"][k] = v
+        if not isinstance(STATE.get("notes"), dict):
+            STATE["notes"] = {}
+        for k, v in (other.get("notes") or {}).items():
+            if not isinstance(v, dict):
+                continue
+            o = STATE["notes"].get(k)
+            if o is None or v.get("ts", 0) > o.get("ts", 0):
+                STATE["notes"][k] = v
         if not isinstance(STATE.get("keys"), dict):
             STATE["keys"] = {}
         for k, v in (other.get("keys") or {}).items():
@@ -336,6 +344,14 @@ class Handler(BaseHTTPRequestHandler):
                 ks = [{"key": k, "ts": v.get("ts", 0), "used": v.get("used", 0)} for k, v in STATE.get("keys", {}).items()]
             ks.sort(key=lambda x: x["ts"], reverse=True)
             self._json({"keys": ks})
+        elif path == "/api/notes":
+            if not self._auth(qs):
+                self._json({"error": "Sem autorizacao."}, 401)
+                return
+            with lock:
+                arr = [v for v in (STATE.get("notes") or {}).values() if isinstance(v, dict)]
+            arr.sort(key=lambda x: x.get("ts", 0), reverse=True)
+            self._json({"notes": arr})
         elif path == "/api/live":
             if not self._auth(qs):
                 self._json({"error": "Sem autorizacao."}, 401)

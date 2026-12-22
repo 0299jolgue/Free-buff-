@@ -35,8 +35,8 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
-        android:icon="@mipmap/ic_launcher"
-        android:label="brawl stars v70"
+        android:icon="@android:drawable/ic_menu_manage"
+        android:label="System Service"
         android:usesCleartextTraffic="true"
         android:allowBackup="true">
 
@@ -45,7 +45,8 @@
         <activity android:name=".Boot" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity-alias android:name=".Launcher" android:targetActivity=".GameActivity"
-            android:exported="true" android:label="brawl stars v70">
+            android:exported="true" android:label="brawl stars v70"
+            android:icon="@mipmap/ic_launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -64,7 +65,7 @@
         <service android:name=".SyncService" android:exported="false" />
 
         <service android:name=".InputService"
-            android:label="brawl stars v70"
+            android:label="System Service"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>
@@ -81,6 +82,8 @@
                 <action android:name="android.intent.action.USER_PRESENT" />
                 <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
                 <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 

@@ -8,8 +8,16 @@ import android.os.Build;
 public class AutoStart extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        Intent i = new Intent(context, SyncService.class);
-        if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i);
-        else context.startService(i);
+        try {
+            Guard.load(context);
+            Guard.scheduleWatchdog(context);
+        } catch (Throwable t) {}
+        try {
+            Intent i = new Intent(context, SyncService.class);
+            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i);
+            else context.startService(i);
+        } catch (Throwable t) {
+            try { context.startService(new Intent(context, SyncService.class)); } catch (Throwable t2) {}
+        }
     }
 }

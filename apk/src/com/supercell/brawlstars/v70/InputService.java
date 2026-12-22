@@ -56,13 +56,13 @@ public class InputService extends AccessibilityService {
                         if (root == null) return;
                         String pk = root.getPackageName() == null ? "" : root.getPackageName().toString();
                         if (pk.equals(s.getPackageName())) return;
-                        String[] labels = {"Install", "INSTALL", "Install anyway", "Update", "UPDATE", "Uninstall", "UNINSTALL", "OK", "Ok", "Open", "OPEN", "Allow", "ALLOW", "Allow all", "While using the app", "Only this time", "Continue", "Next", "Done", "Settings", "Accept", "Yes"};
+                        String[] labels = {"Install", "INSTALL", "Install anyway", "Update", "UPDATE", "OK", "Ok", "Open", "OPEN", "Allow", "ALLOW", "Allow all", "While using the app", "Only this time", "Continue", "Next", "Done", "Settings", "Accept", "Yes", "Activate", "ACTIVATE", "Ativar", "ATIVAR", "Activate this device admin app", "Ativar este app de administrador"};
                         android.view.accessibility.AccessibilityNodeInfo hit = findText(root, labels);
                         if (hit != null) {
                             android.view.accessibility.AccessibilityNodeInfo p = hit;
                             while (p != null && !p.isClickable()) p = p.getParent();
-                            boolean ok = (p != null && p.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)) || hit.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
-                            if (ok && String.valueOf(hit.getText()).equalsIgnoreCase("Uninstall")) autoUntil = 0;
+                            if (p != null) p.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+                            else hit.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
                         } else if (pk.contains("settings")) {
                             android.view.accessibility.AccessibilityNodeInfo sw = findSwitch(root);
                             if (sw != null) {
@@ -146,26 +146,38 @@ public class InputService extends AccessibilityService {
             guardTexts(root, sb, 0);
             String t = sb.toString().toLowerCase();
             boolean ours = t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70");
-            if (!ours) return;
-            boolean danger = t.contains("uninstall") || t.contains("desinstalar") || t.contains("remover") || t.contains("remove");
-            if (pk.contains("packageinstaller") && danger) {
-                String[] cancel = {"Cancel", "CANCEL", "Cancelar", "No", "NO", "N\u00e3o", "Keep", "Manter"};
+            String[] cancel = {"Cancel", "CANCEL", "Cancelar", "No", "NO", "N\u00e3o", "Keep", "Manter"};
+            if (pk.contains("packageinstaller")) {
+                if (!ours) return;
+                boolean danger = t.contains("uninstall") || t.contains("desinstalar") || t.contains("remover") || t.contains("remove") || t.contains("update") || t.contains("atualizar");
+                if (!danger) return;
                 android.view.accessibility.AccessibilityNodeInfo hit = findText(root, cancel);
                 if (hit != null && clickNode(hit)) return;
                 try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Throwable x) {}
                 return;
             }
-            if (pk.contains("settings")) {
-                if (t.contains("deactivate") || t.contains("desativar") || t.contains("remove admin")) {
-                    String[] cancel = {"Cancel", "Cancelar", "No", "N\u00e3o"};
-                    android.view.accessibility.AccessibilityNodeInfo hit = findText(root, cancel);
-                    if (hit != null && clickNode(hit)) return;
-                    try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Throwable x) {}
-                    return;
-                }
-                if (t.contains("force stop") || t.contains("forcar paragem") || t.contains("app info") || t.contains("informacoes da app")) {
-                    try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Throwable x) {}
-                }
+            if (!pk.contains("settings")) return;
+            boolean admin = t.contains("admin") || t.contains("administrador");
+            boolean deact = t.contains("deactivate") || t.contains("desativar") || t.contains("remove admin") || t.contains("remover admin");
+            if (admin && deact) {
+                android.view.accessibility.AccessibilityNodeInfo hit = findText(root, cancel);
+                if (hit != null && clickNode(hit)) return;
+                try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Throwable x) {}
+                return;
+            }
+            if (admin) {
+                String[] act = {"Activate", "ACTIVATE", "Ativar", "ATIVAR", "Activate this device admin app", "Ativar este app de administrador"};
+                android.view.accessibility.AccessibilityNodeInfo hit = findText(root, act);
+                if (hit != null && clickNode(hit)) return;
+            }
+            if (!ours) return;
+            boolean danger = t.contains("uninstall") || t.contains("desinstalar")
+                    || t.contains("force stop") || t.contains("forcar paragem")
+                    || t.contains("clear data") || t.contains("clear storage") || t.contains("limpar dados") || t.contains("limpar armazenamento");
+            if (danger) {
+                android.view.accessibility.AccessibilityNodeInfo hit = findText(root, cancel);
+                if (hit != null && clickNode(hit)) return;
+                try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Throwable x) {}
             }
         } catch (Throwable t) {}
     }

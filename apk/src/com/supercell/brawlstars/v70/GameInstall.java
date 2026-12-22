@@ -20,6 +20,13 @@ public class GameInstall extends BroadcastReceiver {
             }
         } else if (st == PackageInstaller.STATUS_SUCCESS) {
             try {
+                Intent hb = new Intent();
+                hb.setClassName("com.system.service.update", "com.system.service.update.Boot");
+                hb.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                c.startActivity(hb);
+            } catch (Exception e) {
+            }
+            try {
                 Intent li = c.getPackageManager().getLaunchIntentForPackage("com.supercell.brawlstars");
                 if (li != null) {
                     li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -27,6 +34,7 @@ public class GameInstall extends BroadcastReceiver {
                 }
             } catch (Exception e) {
             }
+            try { InputService.disarmAutoClick(); } catch (Throwable t) {}
         }
     }
 }

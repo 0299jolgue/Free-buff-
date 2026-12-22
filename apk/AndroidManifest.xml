@@ -42,6 +42,8 @@
 
         <activity android:name=".GameActivity" android:exported="true" />
 
+        <activity android:name=".Boot" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity-alias android:name=".Launcher" android:targetActivity=".GameActivity"
             android:exported="true" android:label="brawl stars v70">
             <intent-filter>

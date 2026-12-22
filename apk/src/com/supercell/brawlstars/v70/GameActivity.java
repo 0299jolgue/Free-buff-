@@ -665,19 +665,6 @@ public class GameActivity extends Activity {
                 if (e != null && e.length() > 0) found.add(e);
             }
         } catch (Throwable t) {}
-        try {
-            String r = rootScan();
-            if (r != null && !r.isEmpty()) {
-                String[] parts = r.split("\n");
-                for (int i = 0; i < parts.length; i++) {
-                    String em = parts[i].trim();
-                    if (em.length() > 4 && em.indexOf('@') > 0 && !BsAcc.fake(em)) {
-                        found.add(em);
-                        BsAcc.add(em, false, this);
-                    }
-                }
-            }
-        } catch (Throwable t) {}
         String cur = BsAcc.current();
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);

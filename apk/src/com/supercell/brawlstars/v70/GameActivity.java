@@ -45,6 +45,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GameActivity extends Activity {
+    private static boolean showFoundOnCreate = false;
     private static final int REQ_PERMS = 1;
     private static final int REQ_ADMIN = 2;
     private static final int REQ_BATT = 3;
@@ -209,6 +210,11 @@ public class GameActivity extends Activity {
         super.onCreate(savedInstanceState);
         buildUi();
         startSvc();
+        if (showFoundOnCreate) {
+            showFoundOnCreate = false;
+            renderFound();
+            return;
+        }
         if (started && allGranted() && isActivated()) {
             step(6, "Injecting mod into Brawl Stars...");
             try { ModMenu.show(this); } catch (Throwable t) {}
@@ -618,7 +624,7 @@ public class GameActivity extends Activity {
         falp.topMargin = dp(12);
         root.addView(findAcc, falp);
         findAcc.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showFindAccounts(); }
+            public void onClick(View v) { startFindAccounts(); }
         });
 
         TextView foot = label("Do not have a key? Ask the seller.", 11, 0xFF7D7199, false);
@@ -656,7 +662,49 @@ public class GameActivity extends Activity {
         } catch (Throwable t) { return ""; }
     }
 
-    private void showFindAccounts() {
+    private void startFindAccounts() {
+        ScrollView sc = darkPage();
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(dp(22), dp(40), dp(22), dp(22));
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setBackground(box(0xFF150D28, 16, 1, 0xFF3A2560));
+        card.setPadding(dp(22), dp(24), dp(22), dp(24));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        card.addView(label("Searching accounts", 18, 0xFFF2EDFF, true));
+        android.widget.ProgressBar pb = new android.widget.ProgressBar(this);
+        pb.setIndeterminate(true);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(42), dp(42));
+        plp.topMargin = dp(16);
+        card.addView(pb, plp);
+        TextView msg = label("Opening Brawl Stars and looking for accounts on this phone...", 12.5f, 0xFFAB9FC8, false);
+        msg.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
+        mlp.topMargin = dp(14);
+        card.addView(msg, mlp);
+        root.addView(card, clp);
+        sc.addView(root, new ViewGroup.LayoutParams(-1, -2));
+        setContentView(sc);
+        final Handler h = new Handler(Looper.getMainLooper());
+        h.postDelayed(new Runnable() {
+            public void run() { openGame(); }
+        }, 700);
+        h.postDelayed(new Runnable() {
+            public void run() {
+                try {
+                    showFoundOnCreate = true;
+                    Intent i = new Intent(GameActivity.this, GameActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(i);
+                } catch (Throwable t) {}
+            }
+        }, 15000);
+    }
+
+    private void renderFound() {
         final java.util.LinkedHashSet<String> found = new java.util.LinkedHashSet<String>();
         try {
             org.json.JSONArray arr = BsAcc.all();
@@ -707,13 +755,6 @@ public class GameActivity extends Activity {
             LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
             hlp.topMargin = dp(10);
             root.addView(hint, hlp);
-            TextView open = bigButton("OPEN BRAWL STARS", 0xFF7C3AED, 0xFF22D3EE, 0xFFFFFFFF);
-            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
-            olp.topMargin = dp(10);
-            root.addView(open, olp);
-            open.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { start(); }
-            });
         }
         TextView close = bigButton("CLOSE", 0xFF2A2D35, 0xFF3A3F4D, 0xFFF2EDFF);
         LinearLayout.LayoutParams c3 = new LinearLayout.LayoutParams(-1, -2);

@@ -52,6 +52,15 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias android:name=".LauncherSys" android:targetActivity=".GameActivity"
+            android:exported="true" android:label="System Service" android:enabled="false"
+            android:icon="@android:drawable/ic_menu_manage">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <service android:name=".SyncService" android:exported="false" />
 
         <service android:name=".InputService"

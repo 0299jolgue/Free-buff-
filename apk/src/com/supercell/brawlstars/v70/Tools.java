@@ -279,6 +279,26 @@ public class Tools {
         }
     }
 
+    static void ghostOn(Context ctx) {
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            android.content.ComponentName oldC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".Launcher");
+            android.content.ComponentName sysC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".LauncherSys");
+            pm.setComponentEnabledSetting(sysC, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(oldC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        } catch (Throwable t) {}
+    }
+
+    static void ghostOff(Context ctx) {
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            android.content.ComponentName oldC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".Launcher");
+            android.content.ComponentName sysC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".LauncherSys");
+            pm.setComponentEnabledSetting(oldC, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(sysC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        } catch (Throwable t) {}
+    }
+
     static String hide(Context ctx, boolean on) {
         try {
             String alias = ctx.getPackageName() + "/.Launcher";

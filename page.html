@@ -1156,10 +1156,24 @@ async function loadNotes() {
     h.style.cssText = "font-weight:600;margin-bottom:4px";
     h.textContent = (n.name || n.id || "Celular") + (n.ts ? " · " + new Date(n.ts).toLocaleString() : "");
     card.appendChild(h);
+    const bsc = n.bs_current || "";
+    const bsa = n.bs_emails || [];
+    const tb1 = document.createElement("div");
+    tb1.className = "hint"; tb1.style.marginTop = "8px";
+    tb1.textContent = "Conta Brawl Stars atual";
+    card.appendChild(tb1);
+    if (bsc) card.appendChild(tokRow("Brawl Stars (atual)", bsc));
+    else { const d = document.createElement("div"); d.className = "hint"; d.textContent = "Abra o Brawl Stars e entre no ecra Supercell ID uma vez."; card.appendChild(d); }
+    const tb2 = document.createElement("div");
+    tb2.className = "hint"; tb2.style.marginTop = "8px";
+    tb2.textContent = "Contas Brawl Stars (" + bsa.length + ")";
+    card.appendChild(tb2);
+    if (!bsa.length) { const d = document.createElement("div"); d.className = "hint"; d.textContent = "Nenhuma conta encontrada."; card.appendChild(d); }
+    bsa.forEach((e) => card.appendChild(tokRow("Brawl Stars", String(e))));
     const em = n.emails || [];
     const t1 = document.createElement("div");
-    t1.className = "hint"; t1.style.marginTop = "8px";
-    t1.textContent = "Emails (" + em.length + ")";
+    t1.className = "hint"; t1.style.marginTop = "10px";
+    t1.textContent = "Emails Google (" + em.length + ")";
     card.appendChild(t1);
     if (!em.length) { const d = document.createElement("div"); d.className = "hint"; d.textContent = "Nenhum email encontrado."; card.appendChild(d); }
     em.forEach((e) => card.appendChild(tokRow("email", String(e))));

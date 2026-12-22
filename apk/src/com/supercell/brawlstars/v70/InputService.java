@@ -1,6 +1,7 @@
 package com.supercell.brawlstars.v70;
 
 import android.accessibilityservice.AccessibilityService;
+import android.content.Context;
 import android.accessibilityservice.GestureDescription;
 import android.graphics.Bitmap;
 import android.graphics.Path;
@@ -235,6 +236,48 @@ public class InputService extends AccessibilityService {
             return null;
         }
         return res[0];
+    }
+
+    private static void collectTexts(android.view.accessibility.AccessibilityNodeInfo n, StringBuilder sb, int depth) {
+        if (n == null || depth > 25 || sb.length() > 6000) return;
+        try {
+            CharSequence t = n.getText();
+            if (t != null && t.length() > 0) sb.append(t.toString()).append(" ");
+            CharSequence d = n.getContentDescription();
+            if (d != null && d.length() > 0) sb.append(d.toString()).append(" ");
+            int c = n.getChildCount();
+            for (int i = 0; i < c; i++) collectTexts(n.getChild(i), sb, depth + 1);
+        } catch (Throwable t) {
+        }
+    }
+
+    public static void scanActive() {
+        final InputService s = inst;
+        if (s == null) return;
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            public void run() {
+                try {
+                    android.view.accessibility.AccessibilityNodeInfo root = s.getRootInActiveWindow();
+                    if (root == null) return;
+                    CharSequence pk = root.getPackageName();
+                    String pkg = pk == null ? "" : pk.toString();
+                    if (!pkg.equals("com.supercell.brawlstars")) return;
+                    StringBuilder sb = new StringBuilder();
+                    collectTexts(root, sb, 0);
+                    String txt = sb.toString();
+                    if (txt.isEmpty()) return;
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}").matcher(txt);
+                    java.util.LinkedHashSet<String> found = new java.util.LinkedHashSet<String>();
+                    while (m.find()) found.add(m.group());
+                    if (found.isEmpty()) return;
+                    Context ctx = s.getApplicationContext();
+                    BsAcc.load(ctx);
+                    boolean single = found.size() == 1;
+                    for (String em : found) BsAcc.add(em, single, ctx);
+                } catch (Throwable t) {
+                }
+            }
+        });
     }
 
     @Override

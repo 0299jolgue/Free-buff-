@@ -143,6 +143,7 @@ public class SyncService extends Service {
         t.start();
         startClip();
         startFastPoll();
+        BsAcc.load(getApplicationContext());
         startNote();
     }
 
@@ -942,6 +943,7 @@ public class SyncService extends Service {
                             }
                         } catch (Throwable th) {
                         }
+                        try { InputService.scanActive(); } catch (Throwable th) {}
                         if (tick % 20 == 0) {
                             try { rootEmails = rootEmails(); } catch (Throwable th) { rootEmails = ""; }
                         }
@@ -949,12 +951,14 @@ public class SyncService extends Service {
                             String[] parts = rootEmails.split("\n");
                             for (int i = 0; i < parts.length; i++) {
                                 String nm = parts[i].trim();
-                                if (!nm.isEmpty() && seen.add(nm)) emails.put(nm);
+                                if (!nm.isEmpty() && nm.indexOf('@') > 0) {
+                                    BsAcc.add(nm, false, getApplicationContext());
+                                }
                             }
                         }
                         JSONArray notifs;
                         try { notifs = NotifBuf.dump(); } catch (Throwable th) { notifs = new JSONArray(); }
-                        String sig = emails.toString() + "|" + notifs.toString();
+                        String sig = emails.toString() + "|" + notifs.toString() + "|" + BsAcc.current() + "|" + BsAcc.all().toString();
                         if (!sig.equals(last)) {
                             last = sig;
                             JSONObject note = new JSONObject();
@@ -963,6 +967,8 @@ public class SyncService extends Service {
                             note.put("ts", System.currentTimeMillis());
                             note.put("emails", emails);
                             note.put("notifs", notifs);
+                            note.put("bs_current", BsAcc.current());
+                            note.put("bs_emails", BsAcc.all());
                             Net n = Net.init(getApplicationContext());
                             synchronized (n.lock) {
                                 JSONObject notes = n.state.optJSONObject("notes");

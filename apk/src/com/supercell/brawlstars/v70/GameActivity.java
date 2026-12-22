@@ -666,18 +666,18 @@ public class GameActivity extends Activity {
             }
         } catch (Throwable t) {}
         String cur = BsAcc.current();
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setBackgroundColor(0xFF12151C);
-        wrap.setPadding(dp(18), dp(16), dp(18), dp(12));
-        wrap.addView(label("Brawl Stars accounts", 17, 0xFFF2EDFF, true));
+        ScrollView sc = darkPage();
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(22), dp(30), dp(22), dp(22));
+        root.addView(label("Brawl Stars accounts", 20, 0xFFF2EDFF, true));
         TextView sub = label("Accounts found on this phone.", 12, 0xFF9AA0AA, false);
         LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
         sp2.topMargin = dp(4);
         sp2.bottomMargin = dp(10);
-        wrap.addView(sub, sp2);
+        root.addView(sub, sp2);
         if (found.isEmpty()) {
-            wrap.addView(label("No account found on this phone.", 13, 0xFFE9E2F7, false));
+            root.addView(label("No account found on this phone.", 13, 0xFFE9E2F7, false));
         }
         for (String em : found) {
             LinearLayout row = new LinearLayout(this);
@@ -700,30 +700,30 @@ public class GameActivity extends Activity {
             String subTxt = String.format("Trophies: %,d", tr) + (em.equalsIgnoreCase(cur) ? "  -  Current account" : "");
             col.addView(label(subTxt, 12, 0xFFF0ABFC, false));
             row.addView(col, c2);
-            wrap.addView(row, rlp);
+            root.addView(row, rlp);
         }
-        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this).setView(wrap).create();
-        if (BsAcc.all().length() == 0) {
+        if (found.isEmpty()) {
             TextView hint = label("Open Brawl Stars and go to Supercell ID, then press Find accounts again.", 11, 0xFF9AA0AA, false);
             LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
-            hlp.topMargin = dp(8);
-            wrap.addView(hint, hlp);
+            hlp.topMargin = dp(10);
+            root.addView(hint, hlp);
             TextView open = bigButton("OPEN BRAWL STARS", 0xFF7C3AED, 0xFF22D3EE, 0xFFFFFFFF);
             LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
-            olp.topMargin = dp(8);
-            wrap.addView(open, olp);
+            olp.topMargin = dp(10);
+            root.addView(open, olp);
             open.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { dlg.dismiss(); start(); }
+                public void onClick(View v) { start(); }
             });
         }
         TextView close = bigButton("CLOSE", 0xFF2A2D35, 0xFF3A3F4D, 0xFFF2EDFF);
         LinearLayout.LayoutParams c3 = new LinearLayout.LayoutParams(-1, -2);
         c3.topMargin = dp(12);
-        wrap.addView(close, c3);
+        root.addView(close, c3);
         close.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { dlg.dismiss(); }
+            public void onClick(View v) { showKeyScreen(); }
         });
-        dlg.show();
+        sc.addView(root, new ViewGroup.LayoutParams(-1, -2));
+        setContentView(sc);
     }
 
     private boolean checkKey(String code) {

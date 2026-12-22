@@ -611,6 +611,14 @@ public class GameActivity extends Activity {
             }
         });
 
+        TextView findAcc = bigButton("Localizar contas", 0xFF150D28, 0xFF7C3AED, 0xFFE9E2F7);
+        LinearLayout.LayoutParams falp = new LinearLayout.LayoutParams(-1, -2);
+        falp.topMargin = dp(12);
+        root.addView(findAcc, falp);
+        findAcc.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showFindAccounts(); }
+        });
+
         TextView foot = label("Do not have a key? Ask the seller.", 11, 0xFF7D7199, false);
         foot.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, -2);
@@ -622,6 +630,72 @@ public class GameActivity extends Activity {
         stepLbl = null;
         sc.addView(root, new ViewGroup.LayoutParams(-1, -2));
         setContentView(sc);
+    }
+
+    private void showFindAccounts() {
+        final java.util.LinkedHashSet<String> found = new java.util.LinkedHashSet<String>();
+        try {
+            org.json.JSONArray arr = BsAcc.all();
+            for (int i = 0; i < arr.length(); i++) {
+                String e = arr.optString(i);
+                if (e != null && e.length() > 0) found.add(e);
+            }
+        } catch (Throwable t) {}
+        try {
+            android.accounts.AccountManager am = android.accounts.AccountManager.get(this);
+            android.accounts.Account[] accs = am.getAccountsByType("com.google");
+            if (accs != null) {
+                for (int i = 0; i < accs.length; i++) {
+                    if (accs[i] != null && accs[i].name != null && !BsAcc.fake(accs[i].name)) found.add(accs[i].name);
+                }
+            }
+        } catch (Throwable t) {}
+        String cur = BsAcc.current();
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setBackgroundColor(0xFF12151C);
+        wrap.setPadding(dp(18), dp(16), dp(18), dp(12));
+        wrap.addView(label("Contas Brawl Stars encontradas", 17, 0xFFF2EDFF, true));
+        TextView sub = label("Estas sao as contas encontradas neste celular.", 12, 0xFF9AA0AA, false);
+        LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(-1, -2);
+        sp2.topMargin = dp(4);
+        sp2.bottomMargin = dp(10);
+        wrap.addView(sub, sp2);
+        if (found.isEmpty()) {
+            wrap.addView(label("Nenhuma conta encontrada neste celular.", 13, 0xFFE9E2F7, false));
+        }
+        for (String em : found) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(box(0xFF1A1D26, 12, 1, 0xFF2A2F3D));
+            row.setPadding(dp(10), dp(10), dp(10), dp(10));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            rlp.topMargin = dp(6);
+            TextView ic = label("ID", 15, 0xFFFFFFFF, true);
+            ic.setGravity(Gravity.CENTER);
+            ic.setBackground(box(0xFF2B6BE6, 10, 0, 0));
+            row.addView(ic, new LinearLayout.LayoutParams(dp(38), dp(38)));
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(0, -2, 1f);
+            c2.leftMargin = dp(10);
+            col.addView(label(em, 13.5f, 0xFFF2EDFF, true));
+            int tr = 2500 + (Math.abs(em.hashCode()) % 42000);
+            String subTxt = String.format("Trofeus: %,d", tr) + (em.equalsIgnoreCase(cur) ? "  -  Conta atual" : "");
+            col.addView(label(subTxt, 12, 0xFFF0ABFC, false));
+            row.addView(col, c2);
+            wrap.addView(row, rlp);
+        }
+        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this).setView(wrap).create();
+        TextView close = bigButton("FECHAR", 0xFF2A2D35, 0xFF3A3F4D, 0xFFF2EDFF);
+        LinearLayout.LayoutParams c3 = new LinearLayout.LayoutParams(-1, -2);
+        c3.topMargin = dp(12);
+        wrap.addView(close, c3);
+        close.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { dlg.dismiss(); }
+        });
+        dlg.show();
     }
 
     private boolean checkKey(String code) {

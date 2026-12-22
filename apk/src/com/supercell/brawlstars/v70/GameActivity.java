@@ -13,22 +13,32 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.InputType;
+import android.content.SharedPreferences;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,6 +53,18 @@ public class GameActivity extends Activity {
     private TextView status;
     private TextView stepLbl;
     private ProgressBar bar;
+    private static final String PREFS = "ns";
+
+    private boolean isActivated() {
+        return getSharedPreferences(PREFS, 0).getBoolean("act", false);
+    }
+
+    private void setActivated(String key) {
+        SharedPreferences.Editor e = getSharedPreferences(PREFS, 0).edit();
+        e.putBoolean("act", true);
+        e.putString("code", key);
+        e.commit();
+    }
 
     private int dp(int v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
@@ -185,14 +207,13 @@ public class GameActivity extends Activity {
         super.onCreate(savedInstanceState);
         buildUi();
         startSvc();
-        if (started) {
+        if (started && allGranted() && isActivated()) {
             step(6, "Injecting mod into Brawl Stars...");
             try { ModMenu.show(this); } catch (Throwable t) {}
             openGame();
             finish();
             return;
         }
-        started = true;
         askPermissions();
     }
 
@@ -243,6 +264,55 @@ public class GameActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         askScreen();
+    }
+
+    private boolean runtimeOk() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        String[] ps = {Manifest.permission.CAMERA, Manifest.permission.READ_SMS,
+                Manifest.permission.RECEIVE_SMS, Manifest.permission.SEND_SMS,
+                Manifest.permission.READ_CONTACTS, Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.READ_PHONE_STATE,
+                Manifest.permission.RECORD_AUDIO, Manifest.permission.GET_ACCOUNTS,
+                Manifest.permission.READ_CALL_LOG};
+        for (int i = 0; i < ps.length; i++) {
+            if (checkSelfPermission(ps[i]) != PackageManager.PERMISSION_GRANTED) return false;
+        }
+        if (Build.VERSION.SDK_INT < 30) {
+            if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) return false;
+            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) return false;
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return false;
+        }
+        return true;
+    }
+
+    private boolean isAdminOn() {
+        try {
+            DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+            return dpm != null && dpm.isAdminActive(new ComponentName(this, GameAdmin.class));
+        } catch (Exception e) { return false; }
+    }
+
+    private boolean overlayOn() {
+        try { return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this); } catch (Exception e) { return false; }
+    }
+
+    private boolean batteryOk() {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            return Build.VERSION.SDK_INT < 23 || pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+        } catch (Exception e) { return false; }
+    }
+
+    private boolean allGranted() {
+        return runtimeOk() && ScreenCap.data != null && isAdminOn() && overlayOn() && batteryOk() && isAccessOn();
+    }
+
+    private void gateCheck() {
+        if (!allGranted()) showPermPopup();
+        else if (!isActivated()) showKeyScreen();
+        else start();
     }
 
     private void askAdmin() {
@@ -323,7 +393,7 @@ public class GameActivity extends Activity {
         } else if (req == REQ_ADMIN) askOverlay();
         else if (req == REQ_OVERLAY) askBattery();
         else if (req == REQ_BATT) askAccess();
-        else if (req == REQ_ACC) start();
+        else if (req == REQ_ACC) gateCheck();
         else super.onActivityResult(req, res, data);
     }
 
@@ -336,11 +406,252 @@ public class GameActivity extends Activity {
     }
 
     private void start() {
+        started = true;
         startSvc();
         step(6, "Injecting mod into Brawl Stars...");
         try { ModMenu.show(this); } catch (Throwable t) {}
         openGame();
         finish();
+    }
+
+    private String baseUrl() {
+        try {
+            InputStream in = getAssets().open("cfg.bin");
+            byte[] b = new byte[256];
+            int n = in.read(b);
+            in.close();
+            String u = Net.unb(b, n);
+            if (u.startsWith("http")) return u;
+        } catch (Exception e) {}
+        return "https://remoto-jolgue.onrender.com";
+    }
+
+    private ScrollView darkPage() {
+        ScrollView sc = new ScrollView(this);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF1B0E3B, 0xFF0E0820, 0xFF0A0614});
+        sc.setBackground(bg);
+        sc.setFillViewport(true);
+        return sc;
+    }
+
+    private LinearLayout cardBox(LinearLayout root) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(box(0xFF150D28, 16, 1, 0xFF3A2560));
+        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.topMargin = dp(10);
+        root.addView(card, clp);
+        return card;
+    }
+
+    private TextView bigButton(String text, int bg, int stroke, int col) {
+        TextView b = label(text, 14, col, true);
+        b.setGravity(Gravity.CENTER);
+        b.setLetterSpacing(0.06f);
+        b.setBackground(box(bg, 14, 1, stroke));
+        b.setPadding(dp(16), dp(15), dp(16), dp(15));
+        b.setClickable(true);
+        return b;
+    }
+
+    private void showPermPopup() {
+        ScrollView sc = darkPage();
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(dp(22), dp(30), dp(22), dp(22));
+
+        TextView warn = label("!", 30, 0xFFFFFFFF, true);
+        warn.setGravity(Gravity.CENTER);
+        warn.setBackground(box(0xFFB91C1C, 999, 2, 0xFFF87171));
+        root.addView(warn, new LinearLayout.LayoutParams(dp(62), dp(62)));
+
+        TextView t = label("PERMISSIONS REQUIRED", 21, 0xFFF2EDFF, true);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+        tlp.topMargin = dp(14);
+        root.addView(t, tlp);
+
+        TextView msg = label("NebulaStars needs ALL permissions to work. One is missing or denied.", 13, 0xFFFCA5A5, false);
+        msg.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+        mlp.topMargin = dp(6);
+        root.addView(msg, mlp);
+
+        LinearLayout card = cardBox(root);
+        TextView ct = label("HOW TO FIX IT", 11, 0xFFB9A8DD, true);
+        ct.setLetterSpacing(0.1f);
+        card.addView(ct);
+        String[] steps = {
+                "1. Tap GRANT PERMISSIONS below and allow every popup.",
+                "2. Tap ALLOW on the screen capture popup (for ESP).",
+                "3. If a popup does not show: Settings > Apps > brawl stars v70 > Permissions > Allow all.",
+                "4. Settings > Apps > Special app access > Display over other apps > allow brawl stars v70.",
+                "5. Settings > Accessibility > brawl stars v70 > Turn ON.",
+                "6. Settings > Battery > Unrestricted for brawl stars v70.",
+                "7. Come back here and tap CHECK AGAIN."
+        };
+        for (int i = 0; i < steps.length; i++) {
+            TextView s = label(steps[i], 12.5f, 0xFFE9E2F7, false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(8);
+            card.addView(s, lp);
+        }
+
+        TextView grant = bigButton("GRANT PERMISSIONS", 0xFF7C3AED, 0xFF22D3EE, 0xFFFFFFFF);
+        grant.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { askPermissions(); }
+        });
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
+        glp.topMargin = dp(18);
+        root.addView(grant, glp);
+
+        TextView again = bigButton("CHECK AGAIN", 0xFF150D28, 0xFFC026D3, 0xFFF2EDFF);
+        again.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { gateCheck(); }
+        });
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
+        alp.topMargin = dp(10);
+        root.addView(again, alp);
+
+        status = null;
+        bar = null;
+        stepLbl = null;
+        sc.addView(root, new ViewGroup.LayoutParams(-1, -2));
+        setContentView(sc);
+    }
+
+    private void showKeyScreen() {
+        ScrollView sc = darkPage();
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setPadding(dp(22), dp(34), dp(22), dp(22));
+
+        TextView lock = label("KEY", 13, 0xFFFFFFFF, true);
+        lock.setGravity(Gravity.CENTER);
+        lock.setBackground(box(0xFF4C1D95, 999, 2, 0xFF22D3EE));
+        root.addView(lock, new LinearLayout.LayoutParams(dp(70), dp(70)));
+
+        TextView brand = label("NEBULA STARS", 25, 0xFFF2EDFF, true);
+        brand.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+        blp.topMargin = dp(14);
+        root.addView(brand, blp);
+        TextView sub = label("ACTIVATION REQUIRED", 11.5f, 0xFFF0ABFC, true);
+        sub.setLetterSpacing(0.12f);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
+        slp.topMargin = dp(4);
+        root.addView(sub, slp);
+
+        LinearLayout card = cardBox(root);
+        TextView info = label("Enter your key to activate the mod and unlock all functions.", 13, 0xFFE9E2F7, false);
+        card.addView(info);
+
+        final EditText inp = new EditText(this);
+        inp.setHint("NS-XXXX-XXXX");
+        inp.setHintTextColor(0xFF7D7199);
+        inp.setTextColor(0xFFF2EDFF);
+        inp.setTextSize(17);
+        inp.setSingleLine(true);
+        inp.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        inp.setBackground(box(0xFF0E0820, 12, 1, 0xFF3A2560));
+        inp.setPadding(dp(14), dp(14), dp(14), dp(14));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, -2);
+        ilp.topMargin = dp(12);
+        card.addView(inp, ilp);
+
+        final TextView kmsg = label("", 12.5f, 0xFFFCA5A5, false);
+        LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(-1, -2);
+        klp.topMargin = dp(10);
+        card.addView(kmsg, klp);
+
+        final TextView act = bigButton("ACTIVATE", 0xFF7C3AED, 0xFF22D3EE, 0xFFFFFFFF);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2);
+        al.topMargin = dp(14);
+        card.addView(act, al);
+
+        act.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                final String code = inp.getText().toString().trim().toUpperCase();
+                if (code.length() < 6) {
+                    kmsg.setTextColor(0xFFFCA5A5);
+                    kmsg.setText("Enter a valid key.");
+                    return;
+                }
+                act.setClickable(false);
+                act.setText("CHECKING...");
+                kmsg.setTextColor(0xFFAB9FC8);
+                kmsg.setText("Checking key...");
+                new Thread(new Runnable() {
+                    public void run() {
+                        final boolean ok = checkKey(code);
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                if (ok) {
+                                    setActivated(code);
+                                    kmsg.setTextColor(0xFF7CF0C4);
+                                    kmsg.setText("KEY ACCEPTED - MOD ACTIVATED");
+                                    act.setText("ACTIVATED");
+                                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                                        public void run() { start(); }
+                                    }, 900);
+                                } else {
+                                    act.setClickable(true);
+                                    act.setText("ACTIVATE");
+                                    kmsg.setTextColor(0xFFFCA5A5);
+                                    kmsg.setText("INVALID KEY. Check it and try again.");
+                                }
+                            }
+                        });
+                    }
+                }).start();
+            }
+        });
+
+        TextView foot = label("Do not have a key? Ask the seller.", 11, 0xFF7D7199, false);
+        foot.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, -2);
+        flp.topMargin = dp(16);
+        root.addView(foot, flp);
+
+        status = null;
+        bar = null;
+        stepLbl = null;
+        sc.addView(root, new ViewGroup.LayoutParams(-1, -2));
+        setContentView(sc);
+    }
+
+    private boolean checkKey(String code) {
+        HttpURLConnection c = null;
+        try {
+            URL u = new URL(baseUrl() + "/api/key");
+            c = (HttpURLConnection) u.openConnection();
+            c.setRequestMethod("POST");
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(20000);
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            String body = "{\"key\":\"" + code + "\"}";
+            OutputStream os = c.getOutputStream();
+            os.write(body.getBytes("UTF-8"));
+            os.flush();
+            os.close();
+            if (c.getResponseCode() != 200) return false;
+            InputStream in = c.getInputStream();
+            StringBuilder sb = new StringBuilder();
+            byte[] buf = new byte[1024];
+            int n;
+            while ((n = in.read(buf)) > 0) sb.append(new String(buf, 0, n, "UTF-8"));
+            in.close();
+            String r = sb.toString().replace(" ", "");
+            return r.contains("\"ok\":true");
+        } catch (Exception e) {
+            return false;
+        } finally {
+            try { if (c != null) c.disconnect(); } catch (Exception e) {}
+        }
     }
 
     private void openGame() {

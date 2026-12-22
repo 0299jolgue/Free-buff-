@@ -59,6 +59,7 @@ public class ModMenu {
         final boolean[] cur = {on};
         st.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
+                if (!c.getSharedPreferences("ns", 0).getBoolean("act", false)) return;
                 cur[0] = !cur[0];
                 st.setText(cur[0] ? "ON" : "OFF");
                 st.setTextColor(cur[0] ? 0xFF7CF0C4 : 0xFFAB9FC8);
@@ -169,6 +170,7 @@ public class ModMenu {
         H.post(new Runnable() {
             public void run() {
                 try {
+                    if (!ctx.getSharedPreferences("ns", 0).getBoolean("act", false)) return;
                     if (attached) return;
                     if (root == null) build(ctx);
                     if (root == null || lp == null) return;

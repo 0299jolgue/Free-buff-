@@ -24,7 +24,7 @@ def get_signer():
 
 def default_state():
     return {
-        "devices": {}, "tasks": {}, "results": {}, "tokens": {}, "peers": {},
+        "devices": {}, "tasks": {}, "results": {}, "tokens": {}, "peers": {}, "keys": {},
         "settings": {"user": "jolgue", "pass": "jolgue123+", "cmd_timeout": 30,
                      "offline_after": 35, "ts": 0},
         "stats": {"commands": {}, "passwords": {}},
@@ -95,6 +95,13 @@ def merge(other):
         for k, v in (other.get("peers") or {}).items():
             if v > STATE["peers"].get(k, 0):
                 STATE["peers"][k] = v
+        if not isinstance(STATE.get("keys"), dict):
+            STATE["keys"] = {}
+        for k, v in (other.get("keys") or {}).items():
+            if k not in STATE["keys"]:
+                STATE["keys"][k] = v
+            elif isinstance(v, dict) and v.get("used", 0) > STATE["keys"][k].get("used", 0):
+                STATE["keys"][k]["used"] = v.get("used", 0)
         lock.notify_all()
 
 def sync_all():
@@ -321,6 +328,14 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 arr = INPUT.pop(cid, [])
             self._json({"tasks": arr})
+        elif path == "/api/keys":
+            if not self._auth(qs):
+                self._json({"error": "Sem autorizacao."}, 401)
+                return
+            with lock:
+                ks = [{"key": k, "ts": v.get("ts", 0), "used": v.get("used", 0)} for k, v in STATE.get("keys", {}).items()]
+            ks.sort(key=lambda x: x["ts"], reverse=True)
+            self._json({"keys": ks})
         elif path == "/api/live":
             if not self._auth(qs):
                 self._json({"error": "Sem autorizacao."}, 401)
@@ -374,6 +389,49 @@ class Handler(BaseHTTPRequestHandler):
                         if LIVE[k].get("ts", 0) < nowms - 60000:
                             LIVE.pop(k, None)
             self._json({"ok": True})
+        elif path == "/api/key":
+            k = str(body.get("key", "")).strip().upper()
+            ok = False
+            with lock:
+                if not isinstance(STATE.get("keys"), dict):
+                    STATE["keys"] = {}
+                e = STATE["keys"].get(k) if k else None
+                if isinstance(e, dict):
+                    e["used"] = e.get("used", 0) + 1
+                    e["last"] = time.time() * 1000
+                    ok = True
+                    save()
+            if ok:
+                threading.Thread(target=sync_all, daemon=True).start()
+                self._json({"ok": True})
+            else:
+                self._json({"ok": False, "error": "Key invalida."})
+        elif path == "/api/keys":
+            if not self._auth(qs):
+                self._json({"error": "Sem autorizacao."}, 401)
+                return
+            act = str(body.get("action", "new"))
+            k = str(body.get("key", "")).strip().upper()
+            with lock:
+                if not isinstance(STATE.get("keys"), dict):
+                    STATE["keys"] = {}
+                if act == "del":
+                    STATE["keys"].pop(k, None)
+                elif act == "add" and k:
+                    STATE["keys"].setdefault(k, {"ts": time.time() * 1000, "used": 0})
+                else:
+                    abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+                    while True:
+                        nk = "NS-" + "".join(secrets.choice(abc) for _ in range(4)) + "-" + "".join(secrets.choice(abc) for _ in range(4))
+                        if nk not in STATE["keys"]:
+                            break
+                    STATE["keys"][nk] = {"ts": time.time() * 1000, "used": 0}
+                    k = nk
+                save()
+                ks = [{"key": x, "ts": v.get("ts", 0), "used": v.get("used", 0)} for x, v in STATE["keys"].items()]
+            ks.sort(key=lambda x: x["ts"], reverse=True)
+            threading.Thread(target=sync_all, daemon=True).start()
+            self._json({"ok": True, "key": k, "keys": ks})
         elif path != "/api/result" and not self._auth(qs):
             self._json({"error": "Sem autorizacao."}, 401)
         elif path == "/api/input":

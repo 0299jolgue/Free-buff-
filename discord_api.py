@@ -200,7 +200,7 @@ class Broadcaster:
     def _fresh(self, running):
         return {"running": running, "total": 0, "done": 0, "sent": 0, "failed": 0,
                 "guilds": 0, "guilds_total": 0, "log": [],
-                "started": time.time() if running else 0, "finished": 0, "error": "", "mode": "one"}
+                "started": time.time() if running else 0, "finished": 0, "error": "", "mode": "one", "dmin": 2.0, "dmax": 2.0}
 
     def snapshot(self):
         with self.lock:
@@ -234,9 +234,16 @@ class Broadcaster:
             self.job = self._fresh(True)
             self.job["mode"] = mode
             self.job["guilds_total"] = len(targets)
-        threading.Thread(target=self._run, args=(targets, variants, delay, mode), daemon=True).start()
+        try:
+            dmin, dmax = delay
+        except Exception:
+            dmin = dmax = delay
+        dmin = max(0.5, min(float(dmin), 60))
+        dmax = max(dmin, min(float(dmax), 60))
+        self.job["dmin"], self.job["dmax"] = dmin, dmax
+        threading.Thread(target=self._run, args=(targets, variants, dmin, dmax, mode), daemon=True).start()
 
-    def _run(self, targets, variants, delay, mode):
+    def _run(self, targets, variants, dmin, dmax, mode):
         try:
             modo = "1 canal por servidor" if mode == "one" else "todos os canais"
             nacc = len(set(a.get("id", "") for g in targets for a in (g.get("accounts") or [])))
@@ -267,6 +274,17 @@ class Broadcaster:
                     continue
                 if not cs:
                     self._log("- %s: sem canais de texto (%s)" % (gname, used.get("label", "conta")))
+                chosen = g.get("channels") or []
+                if chosen:
+                    sel = [c for c in cs if c["id"] in chosen]
+                    if sel:
+                        for c in sel:
+                            chans.append((gname, c, used))
+                    elif mode == "one":
+                        chans.append((gname, pick_channel(cs), used))
+                    else:
+                        for c in cs:
+                            chans.append((gname, c, used))
                 elif mode == "one":
                     chans.append((gname, pick_channel(cs), used))
                 else:
@@ -304,7 +322,7 @@ class Broadcaster:
                         self.job["failed"] += 1
                     self._log("x #%s - %s (%s): %s" % (c["name"], gname, acc.get("label", "conta"), e))
                 if i < len(chans) - 1 and not self.stop_ev.is_set():
-                    time.sleep(max(0.5, min(float(delay), 60)) + random.uniform(0, 0.4))
+                    time.sleep(random.uniform(dmin, dmax) + random.uniform(0, 0.4))
         except Exception as e:
             with self.lock:
                 self.job["error"] = str(e)

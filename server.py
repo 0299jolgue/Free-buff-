@@ -423,6 +423,7 @@ class Handler(BaseHTTPRequestHandler):
             accs = d_accounts(d)
             self._json({"has_token": bool(accs), "accounts": [d_public(a) for a in accs],
                         "message": d.get("message", ""), "delay": d.get("delay", 2.0),
+                        "dmin": d.get("dmin", d.get("delay", 2.0)), "dmax": d.get("dmax", d.get("delay", 2.0)),
                         "mode": d.get("mode", "one"), "job": discord_api.BROADCAST.snapshot()})
         else:
             self._json({"error": "nao encontrado"}, 404)
@@ -635,7 +636,8 @@ class Handler(BaseHTTPRequestHandler):
                 if url:
                     invites.append({"id": a.get("id"), "label": d_label(a), "url": url})
         return {"ok": True, "accounts": [d_public(a) for a in accs], "invites": invites,
-                "message": d.get("message", ""), "delay": d.get("delay", 2.0), "mode": d.get("mode", "one")}
+                "message": d.get("message", ""), "delay": d.get("delay", 2.0), "mode": d.get("mode", "one"),
+                "dmin": d.get("dmin", 2.0), "dmax": d.get("dmax", 2.0)}
 
     def _d_guilds(self, d):
         by_id, errs = {}, []
@@ -680,7 +682,7 @@ class Handler(BaseHTTPRequestHandler):
             except discord_api.DiscordError as e:
                 self._json({"error": str(e)}, 400)
             return
-        if path in ("/api/discord/guilds", "/api/discord/join") and not d["accounts"]:
+        if path in ("/api/discord/guilds", "/api/discord/join", "/api/discord/channels") and not d["accounts"]:
             self._json({"error": "Sem conta ligada."}, 400)
             return
         try:
@@ -707,6 +709,22 @@ class Handler(BaseHTTPRequestHandler):
                 out = self._d_public(d)
                 out.update({"joined": ", ".join(joined), "guilds": self._pack_guilds(gs), "errors": errs})
                 self._json(out)
+            elif path == "/api/discord/channels":
+                gid = str(body.get("guild_id") or "")
+                accs = d["accounts"]
+                cs, err = [], "Servidor invalido."
+                for a in accs[:1] + accs[1:]:
+                    try:
+                        cs = discord_api.get_channels({"token": a["token"], "type": a.get("type") or "user"}, gid)
+                        err = ""
+                        break
+                    except discord_api.DiscordError as e:
+                        err = str(e)
+                if err and not cs:
+                    self._json({"error": err}, 400)
+                    return
+                mn = discord_api.pick_channel(cs)
+                self._json({"ok": True, "channels": cs, "main": (mn or {}).get("id", "")})
             elif path == "/api/discord/send":
                 msg = str(body.get("message") or d.get("message") or "").strip()
                 variants = discord_api.split_variants(msg)
@@ -714,23 +732,26 @@ class Handler(BaseHTTPRequestHandler):
                     self._json({"error": "Mensagem vazia."}, 400)
                     return
                 try:
-                    delay = float(body.get("delay", d.get("delay", 2.0)))
+                    dmin = float(body.get("dmin", body.get("delay", d.get("dmin", 2.0))))
+                    dmax = float(body.get("dmax", body.get("delay", d.get("dmax", dmin))))
                 except Exception:
-                    delay = 2.0
-                delay = max(0.5, min(delay, 60.0))
+                    dmin = dmax = 2.0
+                dmin = max(0.5, min(dmin, 60.0))
+                dmax = max(dmin, min(dmax, 60.0))
                 mode = "all" if str(body.get("mode") or d.get("mode") or "one") == "all" else "one"
-                d = self._d_save({"message": msg[:4000], "delay": delay, "mode": mode})
+                d = self._d_save({"message": msg[:4000], "delay": dmin, "dmin": dmin, "dmax": dmax, "mode": mode})
                 all_g = bool(body.get("all"))
                 ids = [str(x) for x in (body.get("guild_ids") or [])]
                 gs, _ = self._d_guilds(d)
                 chosen = gs if all_g else [g for g in gs if str(g.get("id")) in ids]
-                targets = [{"id": g["id"], "name": g.get("name", "?"), "accounts": [
+                pick = body.get("channels") if isinstance(body.get("channels"), dict) else {}
+                targets = [{"id": g["id"], "name": g.get("name", "?"), "channels": [str(x) for x in (pick.get(str(g["id"])) or [])], "accounts": [
                     {"id": a.get("id"), "token": a["token"], "type": a.get("type") or "user",
                      "label": d_label(a)} for a in g.get("accs", [])]} for g in chosen]
                 if not targets:
                     self._json({"error": "Escolhe pelo menos um servidor."}, 400)
                     return
-                discord_api.BROADCAST.start(targets, variants, delay, mode)
+                discord_api.BROADCAST.start(targets, variants, (dmin, dmax), mode)
                 self._json({"ok": True, "job": discord_api.BROADCAST.snapshot()})
             elif path == "/api/discord/stop":
                 discord_api.BROADCAST.stop()

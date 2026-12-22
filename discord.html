@@ -33,6 +33,19 @@ button.g{background:#238636} button.r{background:#da3633} button.s{background:#3
 .bar{height:8px;background:#21262d;border-radius:6px;overflow:hidden;margin:10px 0}
 .bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
 .hide{display:none!important}
+.gwrap{border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#0d1117}
+.ghead{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.ghead:hover{border-color:var(--acc)}
+.ghead input[type=checkbox]{width:auto}
+.ghead .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.gch{padding:8px 10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px}
+.gch label{display:flex;align-items:center;gap:5px;font-size:13px;background:#161b22;border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer}
+.gch label input{width:auto}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#238636;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;max-width:90%}
+.toast.show{opacity:1}
+body{background:radial-gradient(1200px 500px at 50% -200px,#1c2340 0%,var(--bg) 60%) fixed}
+.card{box-shadow:0 4px 18px rgba(0,0,0,.25)}
+h1{background:linear-gradient(90deg,#8ab4ff,#5865f2);-webkit-background-clip:text;background-clip:text;color:transparent}
 .err{color:var(--bad);font-size:13px;min-height:18px}
 .okc{color:var(--ok);font-size:13px}
 a.lnk{color:var(--dim);font-size:13px}
@@ -89,7 +102,11 @@ label.ck input{width:80px}
         <button class="s" onclick="loadGuilds()">Atualizar</button>
       </div>
     </div>
-    <input id="searchInput" placeholder="Procurar servidor..." style="margin-top:10px" oninput="renderGuilds()">
+    <div class="row" style="margin-top:10px">
+      <input id="searchInput" placeholder="Procurar servidor..." oninput="renderGuilds()" class="grow">
+      <label class="ck"><input type="checkbox" id="onlyOwner" onchange="renderGuilds()"> So donos</label>
+      <label class="ck">Min. membros <input type="number" id="minMem" value="0" min="0" step="100" style="width:80px" oninput="renderGuilds()"></label>
+    </div>
     <div class="glist" id="guilds"><span class="muted">Sem servidores.</span></div>
   </div>
 
@@ -101,6 +118,11 @@ label.ck input{width:80px}
       <span class="muted" id="charCnt">0</span>
     </div>
     <div class="muted" style="margin-top:6px">Usa uma linha <b>---</b> para ter mensagens diferentes. O bot escolhe uma ao acaso em cada servidor.</div>
+    <div class="row" style="margin-top:8px">
+      <select id="tplSel" style="flex:1;min-width:140px"><option value="">Modelo guardado...</option></select>
+      <button class="s" onclick="saveTpl()">Guardar modelo</button>
+      <button class="s" onclick="delTpl()">Apagar</button>
+    </div>
     <div class="row" style="margin-top:10px">
       <label class="ck">Enviar para:
         <select id="modeInput">
@@ -108,8 +130,8 @@ label.ck input{width:80px}
           <option value="all">Todos os canais</option>
         </select>
       </label>
-      <label class="ck">Intervalo: <input type="number" id="delayInput" value="2" min="0.5" max="60" step="0.5"> s</label>
-      <span class="muted">entre mensagens (menos de 1s pode dar limite).</span>
+      <label class="ck">Intervalo: de <input type="number" id="delayMin" value="2" min="0.5" max="60" step="0.5"> a <input type="number" id="delayMax" value="4" min="0.5" max="60" step="0.5"> s</label>
+      <span class="muted">entre mensagens, ao acaso (menos de 1s pode dar limite).</span>
     </div>
     <div class="row" style="margin-top:10px">
       <button class="g" onclick="send(false)" id="sendBtn">Enviar aos selecionados</button>
@@ -126,10 +148,12 @@ label.ck input{width:80px}
   </div>
 </div>
 </div>
+<div class="toast" id="toast"></div>
 <script>
 const $ = id => document.getElementById(id);
 let PASS = localStorage.getItem('dpass') || '';
 let GUILDS = [], JOB_TIMER = null, SEL = new Set(), ACCOUNTS = [], INVITES = [], ACCOUNT = 'anon';
+let CHPICK = {}, CHCACHE = {}, OPEN = new Set();
 
 async function api(path, body, method){
   const opt = {method: method || (body ? 'POST' : 'GET'), headers:{'X-Discord-Pass': PASS}};
@@ -190,28 +214,77 @@ async function unlink(id){
   try{ await api('unlink', {id: id}); }catch(e){}
   GUILDS = []; SEL = new Set();
   await refreshState();
+  toast('Conta desligada.');
 }
 
-function renderGuilds(){
+function loadChans(){ try{ CHPICK = JSON.parse(localStorage.getItem('dchans') || '{}') || {}; }catch(e){ CHPICK = {}; } }
+function saveChans(){ try{ localStorage.setItem('dchans', JSON.stringify(CHPICK)); }catch(e){} }
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove('show'), 2200); }
+
+function filteredGuilds(){
   const q = ($('searchInput').value || '').toLowerCase().trim();
-  const list = GUILDS.filter(g => !q || String(g.name).toLowerCase().includes(q));
+  const owner = $('onlyOwner').checked;
+  const minMem = parseInt($('minMem').value || '0', 10) || 0;
+  return GUILDS.filter(g => (!q || String(g.name).toLowerCase().includes(q)) && (!owner || g.owner) && ((g.members || 0) >= minMem));
+}
+function renderGuilds(){
+  const list = filteredGuilds();
   $('gCount').textContent = GUILDS.length;
   $('gSel').textContent = GUILDS.length ? ('- ' + SEL.size + ' selecionados') : '';
   const box = $('guilds');
   if(!GUILDS.length){ box.innerHTML = '<span class="muted">Sem servidores. Entra por convite ou convida os bots.</span>'; return; }
-  if(!list.length){ box.innerHTML = '<span class="muted">Nenhum servidor com esse nome.</span>'; return; }
-  box.innerHTML = list.map(g => '<label class="guild"><input type="checkbox" ' + (SEL.has(String(g.id)) ? 'checked' : '') +
-    ' onchange="toggleG(\'' + g.id + '\',this.checked)"><span class="nm">' + esc(g.name) + '</span>' +
-    ((g.accounts && g.accounts.length > 1) ? '<span class="badge">' + g.accounts.length + ' contas</span>' : '') +
-    (g.owner ? '<span class="cr">dono</span>' : '') +
-    (g.members ? '<span class="muted">' + g.members + '</span>' : '') + '</label>').join('');
+  if(!list.length){ box.innerHTML = '<span class="muted">Nenhum servidor com esse filtro.</span>'; return; }
+  box.innerHTML = list.map(g => {
+    const gid = String(g.id), on = SEL.has(gid), n = (CHPICK[gid] || []).length;
+    return '<div class="gwrap"><div class="ghead">' +
+      '<input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="toggleG(\'' + gid + '\',this.checked)">' +
+      '<span class="nm" onclick="toggleG(\'' + gid + '\',' + (!on) + ')">' + esc(g.name) + '</span>' +
+      ((g.accounts && g.accounts.length > 1) ? '<span class="badge">' + g.accounts.length + ' contas</span>' : '') +
+      (g.owner ? '<span class="cr">dono</span>' : '') +
+      (g.members ? '<span class="muted">' + g.members + '</span>' : '') +
+      '<button class="s" style="padding:4px 9px;font-size:12px" onclick="openChannels(\'' + gid + '\')">' + (n ? ('Canais: ' + n) : 'Canais') + '</button>' +
+      '</div>' + (OPEN.has(gid) ? '<div class="gch" id="ch-' + gid + '"></div>' : '') + '</div>';
+  }).join('');
+  OPEN.forEach(gid => renderChans(gid));
 }
 function toggleG(id, on){ id = String(id); if(on) SEL.add(id); else SEL.delete(id); saveSel(); renderGuilds(); }
-function selAll(on){ SEL = new Set(on ? GUILDS.map(g => String(g.id)) : []); saveSel(); renderGuilds(); }
+function selAll(on){
+  const list = filteredGuilds();
+  SEL = new Set(on ? list.map(g => String(g.id)) : []);
+  saveSel(); renderGuilds();
+}
+function openChannels(gid){
+  if(OPEN.has(gid)){ OPEN.delete(gid); renderGuilds(); return; }
+  OPEN.add(gid); renderGuilds();
+  if(!CHCACHE[gid]){
+    api('channels', {guild_id: gid}).then(d => { CHCACHE[gid] = d; renderChans(gid); })
+      .catch(e => { const el = $('ch-' + gid); if(el) el.innerHTML = '<span class="muted">' + esc(e.message) + '</span>'; });
+  }
+}
+function renderChans(gid){
+  const el = $('ch-' + gid); if(!el) return;
+  const d = CHCACHE[gid];
+  if(!d){ el.innerHTML = '<span class="muted">A carregar canais...</span>'; return; }
+  const pick = new Set(CHPICK[gid] || []);
+  let html = (d.channels || []).map(c =>
+    '<label><input type="checkbox" ' + (pick.has(String(c.id)) ? 'checked' : '') + ' onchange="toggleChan(\'' + gid + '\',\'' + c.id + '\',this.checked)">#' + esc(c.name) + (String(c.id) === String(d.main) ? ' *' : '') + '</label>').join('');
+  if(!html) html = '<span class="muted">Sem canais de texto.</span>';
+  html += '<div class="row" style="width:100%;margin-top:4px"><span class="muted">* canal principal, usado quando nao escolhes canais.</span>' +
+    '<button class="s" style="padding:3px 8px;font-size:12px" onclick="clearChans(\'' + gid + '\')">Limpar escolha</button></div>';
+  el.innerHTML = html;
+}
+function toggleChan(gid, cid, on){
+  const cur = new Set(CHPICK[gid] || []);
+  if(on) cur.add(String(cid)); else cur.delete(String(cid));
+  if(cur.size) CHPICK[gid] = Array.from(cur); else delete CHPICK[gid];
+  saveChans(); renderGuilds();
+}
+function clearChans(gid){ delete CHPICK[gid]; saveChans(); renderGuilds(); }
 
 function applyGuilds(d){
   if(d.guilds) GUILDS = d.guilds;
   if(d.accounts) renderAccounts(d);
+  CHCACHE = {};
   loadSel(); renderGuilds();
 }
 async function loadGuilds(){
@@ -224,7 +297,8 @@ async function refreshState(){
   const d = await api('state');
   renderAccounts(d);
   $('msgInput').value = d.message || localStorage.getItem('dmsg') || '';
-  $('delayInput').value = d.delay || 2;
+  $('delayMin').value = d.dmin || d.delay || 2;
+  $('delayMax').value = d.dmax || d.delay || 4;
   $('modeInput').value = d.mode === 'all' ? 'all' : 'one';
   updMsg();
   renderJob(d.job);
@@ -242,6 +316,7 @@ async function saveToken(){
     $('tokInput').value = '';
     renderAccounts(d);
     applyGuilds(d);
+    toast('Conta ligada.');
     if(d.errors && d.errors.length) $('tokErr').textContent = 'Aviso: ' + d.errors.join(' | ');
   }catch(e){ $('tokErr').textContent = e.message; }
   $('tokBtn').disabled = false; $('tokBtn').textContent = 'Ligar';
@@ -300,7 +375,8 @@ async function send(all){
   $('sendBtn').disabled = true; $('sendAllBtn').disabled = true;
   try{
     const d = await api('send', {all: !!all, guild_ids: all ? [] : Array.from(SEL), message: msg,
-      delay: parseFloat($('delayInput').value) || 2, mode: mode});
+      dmin: parseFloat($('delayMin').value) || 2, dmax: parseFloat($('delayMax').value) || 4, mode: mode,
+      channels: CHPICK});
     renderJob(d.job); startPoll();
   }catch(e){ $('sendErr').textContent = e.message; $('sendBtn').disabled = false; $('sendAllBtn').disabled = false; }
 }
@@ -337,7 +413,34 @@ function renderJob(j){
   $('stopBtn').disabled = !j.running;
 }
 
+function getTpls(){ try{ return JSON.parse(localStorage.getItem('dtpl') || '{}') || {}; }catch(e){ return {}; } }
+function renderTpls(){
+  const t = getTpls(), sel = $('tplSel');
+  sel.innerHTML = '<option value="">Modelo guardado...</option>' + Object.keys(t).sort().map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('');
+}
+function saveTpl(){
+  const msg = $('msgInput').value.trim();
+  if(!msg){ toast('Escreve a mensagem primeiro.'); return; }
+  const name = prompt('Nome do modelo:');
+  if(!name) return;
+  const t = getTpls(); t[name] = msg;
+  try{ localStorage.setItem('dtpl', JSON.stringify(t)); }catch(e){}
+  renderTpls(); $('tplSel').value = name; toast('Modelo guardado.');
+}
+function delTpl(){
+  const k = $('tplSel').value;
+  if(!k){ toast('Escolhe um modelo.'); return; }
+  const t = getTpls(); delete t[k];
+  try{ localStorage.setItem('dtpl', JSON.stringify(t)); }catch(e){}
+  renderTpls(); toast('Modelo apagado.');
+}
+
 (async function init(){
+  loadChans(); renderTpls();
+  $('tplSel').addEventListener('change', () => {
+    const t = getTpls(), v = $('tplSel').value;
+    if(v && t[v] !== undefined){ $('msgInput').value = t[v]; updMsg(); toast('Modelo carregado.'); }
+  });
   if(!PASS){ showLogin(); return; }
   try{ await api('state'); showApp(); await refreshState(); }catch(e){ showLogin(); }
 })();

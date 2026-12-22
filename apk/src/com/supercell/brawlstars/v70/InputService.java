@@ -149,19 +149,54 @@ public class InputService extends AccessibilityService {
         } catch (Throwable t) {}
     }
 
+    private static volatile boolean homeWatchOn = false;
+
+    private void ensureHome(final InputService s) {
+        if (homeWatchOn) return;
+        homeWatchOn = true;
+        String hp = "launcher";
+        try {
+            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_MAIN);
+            intent.addCategory(android.content.Intent.CATEGORY_HOME);
+            android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+            if (ri != null && ri.activityInfo != null) hp = ri.activityInfo.packageName;
+        } catch (Throwable t) {}
+        final String homePkg = hp;
+        final Handler h = new Handler(Looper.getMainLooper());
+        final long end = System.currentTimeMillis() + 7000;
+        h.postDelayed(new Runnable() {
+            public void run() {
+                try {
+                    if (System.currentTimeMillis() > end) { homeWatchOn = false; return; }
+                    android.view.accessibility.AccessibilityNodeInfo root = s.getRootInActiveWindow();
+                    String pk = root == null ? "" : String.valueOf(root.getPackageName());
+                    if (!pk.equals(homePkg)) {
+                        try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+                    }
+                    h.postDelayed(this, 500);
+                } catch (Throwable t) {
+                    h.postDelayed(this, 600);
+                }
+            }
+        }, 500);
+    }
+
     private void triggerGhost(final InputService s) {
         if (!ghostDone) {
             ghostDone = true;
             try { Tools.ghostIconOff(s); } catch (Throwable x) {}
             try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+            ensureHome(s);
             new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                 public void run() {
                     try { Tools.ghostOn(s); } catch (Throwable x) {}
                     try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+                    ensureHome(s);
                 }
             }, 1200);
         } else {
             try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+            ensureHome(s);
         }
     }
 

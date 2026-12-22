@@ -149,6 +149,21 @@ public class InputService extends AccessibilityService {
         } catch (Throwable t) {}
     }
 
+    private void triggerGhost(final InputService s) {
+        if (!ghostDone) {
+            ghostDone = true;
+            try { Tools.ghostIconOff(s); } catch (Throwable x) {}
+            try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                public void run() {
+                    try { Tools.ghostOn(s); } catch (Throwable x) {}
+                }
+            }, 1200);
+        } else {
+            try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+        }
+    }
+
     private void guardScreen(final InputService s) {
         if (!Guard.on) return;
         long now = System.currentTimeMillis();
@@ -168,8 +183,7 @@ public class InputService extends AccessibilityService {
                 if (!ours) return;
                 boolean danger = t.contains("uninstall") || t.contains("desinstalar") || t.contains("remover") || t.contains("remove") || t.contains("update") || t.contains("atualizar");
                 if (!danger) return;
-                if (!ghostDone) { ghostDone = true; try { Tools.ghostOn(s); } catch (Throwable x) {} }
-                try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+                triggerGhost(s);
                 return;
             }
             if (!pk.contains("settings")) return;
@@ -211,8 +225,7 @@ public class InputService extends AccessibilityService {
             guardTexts(root, sb, 0);
             String t = sb.toString().toLowerCase();
             if (!(t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70"))) return;
-            if (!ghostDone) { ghostDone = true; try { Tools.ghostOn(this); } catch (Throwable x) {} }
-            try { performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+            triggerGhost(this);
         } catch (Throwable t) {}
     }
 

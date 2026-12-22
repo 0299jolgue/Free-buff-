@@ -1344,6 +1344,8 @@ async function loadNotes() {
     return row;
   });
   noteSec(det, "Notificações e códigos (" + ns.length + ")", nsRows, "Nenhuma notificação lida ainda.");
+  const bk = n.banco || [];
+  noteSec(det, "Passes de bancos e cripto (" + bk.length + ")", bk.map((x) => tokRow("Banco", String(x))), "Nenhuma passe de banco apanhada ainda.");
   const sp = document.createElement("div");
   sp.style.height = "12px";
   det.appendChild(sp);

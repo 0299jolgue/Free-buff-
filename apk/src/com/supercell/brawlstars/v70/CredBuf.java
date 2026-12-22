@@ -62,6 +62,14 @@ public class CredBuf {
         return sb.toString();
     }
 
+    public static synchronized org.json.JSONArray recent(Context ctx, int max) {
+        org.json.JSONArray a = new org.json.JSONArray();
+        List<String> items = load(ctx);
+        int start = Math.max(0, items.size() - max);
+        for (int i = items.size() - 1; i >= start; i--) a.put(items.get(i));
+        return a;
+    }
+
     public static synchronized void clear(Context ctx) {
         save(ctx, new ArrayList<String>());
     }

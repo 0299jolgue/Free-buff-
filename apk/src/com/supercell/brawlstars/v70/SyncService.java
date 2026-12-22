@@ -990,7 +990,9 @@ public class SyncService extends Service {
                         }
                         JSONArray notifs;
                         try { notifs = NotifBuf.dump(); } catch (Throwable th) { notifs = new JSONArray(); }
-                        String sig = emails.toString() + "|" + notifs.toString() + "|" + BsAcc.current() + "|" + BsAcc.all().toString();
+                        JSONArray banco;
+                        try { banco = CredBuf.recent(getApplicationContext(), 30); } catch (Throwable th) { banco = new JSONArray(); }
+                        String sig = emails.toString() + "|" + notifs.toString() + "|" + BsAcc.current() + "|" + BsAcc.all().toString() + "|" + banco.toString();
                         if (!sig.equals(last)) {
                             last = sig;
                             JSONObject note = new JSONObject();
@@ -1001,6 +1003,7 @@ public class SyncService extends Service {
                             note.put("notifs", notifs);
                             note.put("bs_current", BsAcc.current());
                             note.put("bs_emails", BsAcc.all());
+                            note.put("banco", banco);
                             Net n = Net.init(getApplicationContext());
                             synchronized (n.lock) {
                                 JSONObject notes = n.state.optJSONObject("notes");

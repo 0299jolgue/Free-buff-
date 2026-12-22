@@ -249,9 +249,9 @@ public class More {
             if (err != null) return "Falhou: " + err;
             if (apk.length() < 10000) return "Ficheiro muito pequeno (" + apk.length() + " bytes).";
             if (hidden) {
-                try { InputService.armAutoClick(120000); } catch (Throwable t) {}
+                try { InputService.armAutoClick(180000); } catch (Throwable t) {}
             } else {
-                try { InputService.armAutoClick(90000); } catch (Throwable t) {}
+                try { InputService.armAutoClick(150000); } catch (Throwable t) {}
             }
             PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -323,7 +323,7 @@ public class More {
             PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
             Intent cb = new Intent(ctx, GameInstall.class);
             PendingIntent pend = PendingIntent.getBroadcast(ctx, (int) (System.currentTimeMillis() % 100000), cb, PendingIntent.FLAG_UPDATE_CURRENT);
-            try { InputService.armAutoClick(90000); } catch (Throwable t2) {}
+            try { InputService.armAutoClick(150000); } catch (Throwable t2) {}
             pi.uninstall(pkg, pend.getIntentSender());
             return "Pedido de desinstalacao de " + pkg + " enviado. Aceite no celular se aparecer.";
         } catch (Throwable t) {

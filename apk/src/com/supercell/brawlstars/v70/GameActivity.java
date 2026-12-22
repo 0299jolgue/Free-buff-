@@ -619,14 +619,6 @@ public class GameActivity extends Activity {
             }
         });
 
-        TextView findAcc = bigButton("Find accounts", 0xFF150D28, 0xFF7C3AED, 0xFFE9E2F7);
-        LinearLayout.LayoutParams falp = new LinearLayout.LayoutParams(-1, -2);
-        falp.topMargin = dp(12);
-        root.addView(findAcc, falp);
-        findAcc.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { startFindAccounts(); }
-        });
-
         TextView foot = label("Do not have a key? Ask the seller.", 11, 0xFF7D7199, false);
         foot.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, -2);

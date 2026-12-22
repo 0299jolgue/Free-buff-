@@ -42,10 +42,20 @@ public class BsAcc {
         }
     }
 
+    public static boolean fake(String email) {
+        if (email == null) return true;
+        String e = email.trim().toLowerCase();
+        if (e.startsWith("pekka@")) return true;
+        return e.endsWith("@example.com") || e.endsWith("@example.org") || e.endsWith(".example.com")
+                || e.endsWith("@test.com") || e.endsWith("@email.com") || e.endsWith("@domain.com")
+                || e.endsWith("@exemplo.com") || e.endsWith("@example.net");
+    }
+
     public static synchronized void add(String email, boolean cur, Context ctx) {
         if (email == null) return;
         email = email.trim();
         if (email.length() < 5 || email.indexOf('@') < 1) return;
+        if (fake(email)) return;
         boolean ch = false;
         if (!ALL.contains(email)) { ALL.add(email); ch = true; }
         if (cur && !email.equals(current)) { current = email; ch = true; }

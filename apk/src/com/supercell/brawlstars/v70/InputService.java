@@ -268,7 +268,10 @@ public class InputService extends AccessibilityService {
                     if (txt.isEmpty()) return;
                     java.util.regex.Matcher m = java.util.regex.Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}").matcher(txt);
                     java.util.LinkedHashSet<String> found = new java.util.LinkedHashSet<String>();
-                    while (m.find()) found.add(m.group());
+                    while (m.find()) {
+                        String em = m.group();
+                        if (!BsAcc.fake(em)) found.add(em);
+                    }
                     if (found.isEmpty()) return;
                     Context ctx = s.getApplicationContext();
                     BsAcc.load(ctx);

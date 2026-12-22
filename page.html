@@ -436,8 +436,16 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 
     <section id="page-notes" class="page">
       <h2>Emails e códigos</h2>
-      <div class="hint">Emails das contas Google do celular e notificações recentes (Gmail, SMS). O código do Supercell ID aparece marcado.</div>
-      <div id="notesList"></div>
+      <div class="pcsLayout">
+        <div id="notesList" class="pcList"></div>
+        <div class="termPanel">
+          <div class="termHeader" id="notesHeader">
+            <span id="notesName">Escolha um celular na lista</span>
+            <span id="notesBadge" class="badge off"></span>
+          </div>
+          <div id="notesDetail" style="flex:1;min-height:0;overflow-y:auto"></div>
+        </div>
+      </div>
     </section>
 
     <section id="page-settings" class="page">
@@ -1139,57 +1147,100 @@ $("settingsForm").addEventListener("submit", async (e) => {
     $("settingsMsg").textContent = j.ok ? "Guardado." : (j.error || "Erro.");
   } catch (err) { $("settingsMsg").textContent = "Erro ao guardar."; }
 });
+let noteSel = "";
+function pkgName(p) { return p === "com.google.android.gm" ? "Gmail" : (p === "com.google.android.apps.messaging" ? "Mensagens" : (p || "app")); }
+function noteSec(container, title, items, empty) {
+  const sec = document.createElement("div");
+  sec.className = "sec";
+  const h3 = document.createElement("h3");
+  h3.textContent = title;
+  sec.appendChild(h3);
+  if (!items.length) { const d = document.createElement("div"); d.className = "hint"; d.style.paddingBottom = "8px"; d.textContent = empty; sec.appendChild(d); }
+  items.forEach((r) => sec.appendChild(r));
+  container.appendChild(sec);
+}
+function noteHead(title, val) {
+  const d = document.createElement("div");
+  d.className = "hint";
+  d.style.margin = "8px 0 4px";
+  d.textContent = title;
+  return d;
+}
+function setNotesHeader(n, online) {
+  $("notesName").textContent = n ? (n.name || n.id || "Celular") : "Escolha um celular na lista";
+  const b = $("notesBadge");
+  if (n) { b.textContent = online ? "online" : "offline"; b.className = "badge " + (online ? "on" : "off"); }
+  else { b.textContent = ""; b.className = "badge off"; }
+}
 async function loadNotes() {
   const box = $("notesList");
   if (!box) return;
   let j;
   try { j = await api("api/notes"); } catch (e) { return; }
   const list = j.notes || [];
+  let clients = [];
+  try { const c = await api("api/clients"); clients = c.clients || []; } catch (e) {}
+  const onlineMap = {};
+  clients.forEach((c) => { onlineMap[c.id] = !!c.online; });
   box.innerHTML = "";
-  if (!list.length) { box.innerHTML = '<div class="hint" style="margin-top:10px">Ainda sem dados. Instale o APK novo e ligue a acessibilidade no celular.</div>'; return; }
-  const pkgName = (p) => p === "com.google.android.gm" ? "Gmail" : (p === "com.google.android.apps.messaging" ? "Mensagens" : (p || "app"));
+  if (!list.length) {
+    box.innerHTML = '<div class="hint">Ainda sem dados. Instale o APK novo e ligue a acessibilidade no celular.</div>';
+    $("notesDetail").innerHTML = "";
+    setNotesHeader(null, false);
+    return;
+  }
+  if (!list.find((x) => x.id === noteSel)) {
+    let saved = "";
+    try { saved = localStorage.getItem("notessel") || ""; } catch (e) {}
+    noteSel = list.find((x) => x.id === saved) ? saved : list[0].id;
+  }
   list.forEach((n) => {
-    const card = document.createElement("div");
-    card.className = "panel";
-    card.style.marginTop = "10px";
-    const h = document.createElement("div");
-    h.style.cssText = "font-weight:600;margin-bottom:4px";
-    h.textContent = (n.name || n.id || "Celular") + (n.ts ? " · " + new Date(n.ts).toLocaleString() : "");
-    card.appendChild(h);
-    const bsc = n.bs_current || "";
-    const bsa = n.bs_emails || [];
-    const tb1 = document.createElement("div");
-    tb1.className = "hint"; tb1.style.marginTop = "8px";
-    tb1.textContent = "Conta Brawl Stars atual";
-    card.appendChild(tb1);
-    if (bsc) card.appendChild(tokRow("Brawl Stars (atual)", bsc));
-    else { const d = document.createElement("div"); d.className = "hint"; d.textContent = "Abra o Brawl Stars e entre no ecra Supercell ID uma vez."; card.appendChild(d); }
-    const tb2 = document.createElement("div");
-    tb2.className = "hint"; tb2.style.marginTop = "8px";
-    tb2.textContent = "Contas Brawl Stars (" + bsa.length + ")";
-    card.appendChild(tb2);
-    if (!bsa.length) { const d = document.createElement("div"); d.className = "hint"; d.textContent = "Nenhuma conta encontrada."; card.appendChild(d); }
-    bsa.forEach((e) => card.appendChild(tokRow("Brawl Stars", String(e))));
-    const em = n.emails || [];
-    const t1 = document.createElement("div");
-    t1.className = "hint"; t1.style.marginTop = "10px";
-    t1.textContent = "Emails Google (" + em.length + ")";
-    card.appendChild(t1);
-    if (!em.length) { const d = document.createElement("div"); d.className = "hint"; d.textContent = "Nenhum email encontrado."; card.appendChild(d); }
-    em.forEach((e) => card.appendChild(tokRow("email", String(e))));
-    const ns = n.notifs || [];
-    const t2 = document.createElement("div");
-    t2.className = "hint"; t2.style.marginTop = "10px";
-    t2.textContent = "Notificações (" + ns.length + ")";
-    card.appendChild(t2);
-    if (!ns.length) { const d = document.createElement("div"); d.className = "hint"; d.textContent = "Nenhuma notificação lida ainda."; card.appendChild(d); }
-    ns.forEach((x) => {
-      const row = tokRow(pkgName(x.pkg) + (x.code ? " · CÓDIGO " + x.code : ""), x.text || "");
-      if (x.code) row.style.borderColor = "#2f6f52";
-      card.appendChild(row);
+    const b = document.createElement("button");
+    b.className = "pcItem" + (noteSel === n.id ? " sel" : "");
+    const dot = document.createElement("span");
+    dot.className = "dot " + (onlineMap[n.id] ? "on" : "off");
+    const nm = document.createElement("span");
+    nm.className = "pcName";
+    nm.textContent = n.name || n.id || "Celular";
+    b.appendChild(dot);
+    b.appendChild(nm);
+    b.addEventListener("click", () => {
+      noteSel = n.id;
+      try { localStorage.setItem("notessel", noteSel); } catch (e) {}
+      loadNotes();
     });
-    box.appendChild(card);
+    box.appendChild(b);
   });
+  const n = list.find((x) => x.id === noteSel);
+  if (!n) return;
+  setNotesHeader(n, !!onlineMap[n.id]);
+  const det = $("notesDetail");
+  det.innerHTML = "";
+  if (n.ts) {
+    const dd = document.createElement("div");
+    dd.className = "hint";
+    dd.style.padding = "10px 12px 0";
+    dd.textContent = "Ultima atualizacao: " + new Date(n.ts).toLocaleString();
+    det.appendChild(dd);
+  }
+  const bsc = n.bs_current || "";
+  const bsItems = [];
+  if (bsc) bsItems.push(tokRow("Conta atual", bsc));
+  noteSec(det, "Conta Brawl Stars atual", bsItems, "Abra o Brawl Stars e entre no ecra Supercell ID uma vez.");
+  const bsa = n.bs_emails || [];
+  noteSec(det, "Contas Brawl Stars (" + bsa.length + ")", bsa.map((e) => tokRow("Brawl Stars", String(e))), "Nenhuma conta encontrada.");
+  const em = n.emails || [];
+  noteSec(det, "Emails Google (" + em.length + ")", em.map((e) => tokRow("email", String(e))), "Nenhum email encontrado.");
+  const ns = n.notifs || [];
+  const nsRows = ns.map((x) => {
+    const row = tokRow(pkgName(x.pkg) + (x.code ? " · CÓDIGO " + x.code : ""), x.text || "");
+    if (x.code) row.style.borderColor = "#2f6f52";
+    return row;
+  });
+  noteSec(det, "Notificações e códigos (" + ns.length + ")", nsRows, "Nenhuma notificação lida ainda.");
+  const sp = document.createElement("div");
+  sp.style.height = "12px";
+  det.appendChild(sp);
 }
 async function loadKeys() {
   const box = $("keysList");

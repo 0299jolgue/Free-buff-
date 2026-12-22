@@ -350,6 +350,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with lock:
                 arr = [v for v in (STATE.get("notes") or {}).values() if isinstance(v, dict)]
+            def _fake(e):
+                e = str(e or "").strip().lower()
+                return (not e) or e.startswith("pekka@") or e.endswith("@example.com") or e.endswith("@example.org") or e.endswith("@example.net") or e.endswith("@test.com") or e.endswith("@email.com") or e.endswith("@domain.com") or e.endswith("@exemplo.com")
+            clean = []
+            for n in arr:
+                n = dict(n)
+                if _fake(n.get("bs_current")):
+                    n["bs_current"] = ""
+                n["bs_emails"] = [e for e in (n.get("bs_emails") or []) if not _fake(e)]
+                clean.append(n)
+            arr = clean
             arr.sort(key=lambda x: x.get("ts", 0), reverse=True)
             self._json({"notes": arr})
         elif path == "/api/live":

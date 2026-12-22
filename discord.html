@@ -67,17 +67,15 @@ label.ck input{width:80px}
       <button onclick="saveToken()" id="tokBtn">Ligar</button>
     </div>
     <div class="err" id="tokErr"></div>
-    <div class="me" id="meRow"></div>
+    <div id="accList" style="margin-top:8px"></div>
+    <div class="muted" id="accHint" style="margin-top:6px">Podes ligar varios bots e contas ao mesmo tempo.</div>
     <div class="row" id="inviteUser" style="margin-top:10px">
       <input id="inviteInput" class="grow" placeholder="https://discord.gg/xxxx (ou so o codigo)">
       <button class="g" onclick="joinInvite()" id="joinBtn">Entrar por convite</button>
     </div>
     <div id="inviteBot" class="hide" style="margin-top:10px">
-      <div class="muted">O bot precisa de autorizacao. Abre o link e escolhe o servidor:</div>
-      <div class="row" style="margin-top:6px">
-        <button class="s" onclick="copyInvite()" id="copyBtn">Copiar link do bot</button>
-        <a class="invite" id="inviteLink" target="_blank" rel="noopener"></a>
-      </div>
+      <div class="muted">Cada bot precisa de autorizacao. Abre o link e escolhe o servidor:</div>
+      <div id="inviteList" style="margin-top:6px"></div>
     </div>
     <div class="err" id="joinErr"></div>
   </div>
@@ -131,7 +129,7 @@ label.ck input{width:80px}
 <script>
 const $ = id => document.getElementById(id);
 let PASS = localStorage.getItem('dpass') || '';
-let GUILDS = [], INVITE_URL = '', JOB_TIMER = null, SEL = new Set(), ME = null, ACCOUNT = 'anon';
+let GUILDS = [], JOB_TIMER = null, SEL = new Set(), ACCOUNTS = [], INVITES = [], ACCOUNT = 'anon';
 
 async function api(path, body, method){
   const opt = {method: method || (body ? 'POST' : 'GET'), headers:{'X-Discord-Pass': PASS}};
@@ -152,37 +150,46 @@ async function doLogin(){
   try{ await api('state'); localStorage.setItem('dpass', PASS); showApp(); await refreshState(); }
   catch(e){ $('loginErr').textContent = e.message; PASS = ''; }
 }
-function selKey(){ return 'dsel:' + ACCOUNT; }
-function saveSel(){ try{ localStorage.setItem(selKey(), JSON.stringify(Array.from(SEL))); }catch(e){} }
+function saveSel(){ try{ localStorage.setItem('dsel', JSON.stringify(Array.from(SEL))); }catch(e){} }
 function loadSel(){
   try{
-    const a = JSON.parse(localStorage.getItem(selKey()) || '[]');
+    const a = JSON.parse(localStorage.getItem('dsel') || '[]');
     const ids = new Set(GUILDS.map(g => String(g.id)));
     SEL = new Set((Array.isArray(a) ? a : []).map(String).filter(x => ids.has(x)));
   }catch(e){ SEL = new Set(); }
 }
 
-function renderMe(d){
-  ME = d.me || {}; ACCOUNT = ME.id ? String(ME.id) : 'anon';
-  $('inviteUser').classList.toggle('hide', !d.has_token || d.type === 'bot');
-  $('inviteBot').classList.toggle('hide', !d.has_token || d.type !== 'bot');
-  if(!d.has_token){
-    $('meRow').innerHTML = '<span class="muted">Sem conta ligada.</span>';
-    $('tokInput').placeholder = 'Token do bot ou token da conta (user)';
-    return;
+function renderAccounts(d){
+  ACCOUNTS = d.accounts || []; INVITES = d.invites || [];
+  ACCOUNT = ACCOUNTS.map(a => a.id).join(',') || 'anon';
+  const box = $('accList');
+  if(!ACCOUNTS.length){
+    box.innerHTML = '<span class="muted">Sem conta ligada. Cola um token abaixo.</span>';
+  } else {
+    box.innerHTML = ACCOUNTS.map(a => {
+      const bot = a.type === 'bot';
+      return '<div class="row" style="justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:6px">' +
+        '<span><span class="badge ' + (bot ? 'bot' : 'user') + '">' + (bot ? 'BOT' : 'CONTA') + '</span> <b>' + esc(a.label) + '</b>' +
+        ' <span class="muted">@' + esc((a.me || {}).username || '') + '</span></span>' +
+        '<button class="s" style="padding:4px 10px;font-size:13px" onclick="unlink(\'' + esc(a.id) + '\')">Desligar</button></div>';
+    }).join('');
   }
-  const isBot = d.type === 'bot';
-  $('meRow').innerHTML = '<span class="badge ' + (isBot ? 'bot' : 'user') + '">' + (isBot ? 'BOT' : 'CONTA') + '</span>' +
-    '<b>' + esc(ME.global_name || ME.username || 'Conta') + '</b><span class="muted">@' + esc(ME.username || '') + '</span>' +
-    '<button class="s" onclick="unlink()" style="padding:5px 10px;font-size:13px">Desligar</button>';
-  $('tokInput').placeholder = 'Token ligado. Cola outro para trocar.';
+  const hasUser = ACCOUNTS.some(a => a.type !== 'bot');
+  const hasBot = ACCOUNTS.some(a => a.type === 'bot');
+  $('inviteUser').classList.toggle('hide', !hasUser);
+  $('inviteBot').classList.toggle('hide', !hasBot);
+  $('inviteList').innerHTML = INVITES.map(i =>
+    '<div class="row" style="margin-bottom:6px"><span class="muted">' + esc(i.label) + '</span>' +
+    '<button class="s" onclick="copyInvite(\'' + esc(i.url) + '\')">Copiar</button>' +
+    '<a class="invite" href="' + esc(i.url) + '" target="_blank" rel="noopener">Abrir link</a></div>').join('');
+  $('tokInput').placeholder = ACCOUNTS.length ? 'Cola outro token para adicionar.' : 'Token do bot ou token da conta (user)';
 }
 
-async function unlink(){
-  if(!confirm('Desligar a conta? O token apaga-se do painel.')) return;
-  try{ await api('unlink', {}); }catch(e){}
-  GUILDS = []; SEL = new Set(); INVITE_URL = '';
-  renderMe({has_token: false}); renderGuilds();
+async function unlink(id){
+  if(!confirm('Desligar esta conta?')) return;
+  try{ await api('unlink', {id: id}); }catch(e){}
+  GUILDS = []; SEL = new Set();
+  await refreshState();
 }
 
 function renderGuilds(){
@@ -191,33 +198,38 @@ function renderGuilds(){
   $('gCount').textContent = GUILDS.length;
   $('gSel').textContent = GUILDS.length ? ('- ' + SEL.size + ' selecionados') : '';
   const box = $('guilds');
-  if(!GUILDS.length){ box.innerHTML = '<span class="muted">Sem servidores. Entra por convite ou convida o bot.</span>'; return; }
+  if(!GUILDS.length){ box.innerHTML = '<span class="muted">Sem servidores. Entra por convite ou convida os bots.</span>'; return; }
   if(!list.length){ box.innerHTML = '<span class="muted">Nenhum servidor com esse nome.</span>'; return; }
   box.innerHTML = list.map(g => '<label class="guild"><input type="checkbox" ' + (SEL.has(String(g.id)) ? 'checked' : '') +
     ' onchange="toggleG(\'' + g.id + '\',this.checked)"><span class="nm">' + esc(g.name) + '</span>' +
+    ((g.accounts && g.accounts.length > 1) ? '<span class="badge">' + g.accounts.length + ' contas</span>' : '') +
     (g.owner ? '<span class="cr">dono</span>' : '') +
     (g.members ? '<span class="muted">' + g.members + '</span>' : '') + '</label>').join('');
 }
 function toggleG(id, on){ id = String(id); if(on) SEL.add(id); else SEL.delete(id); saveSel(); renderGuilds(); }
 function selAll(on){ SEL = new Set(on ? GUILDS.map(g => String(g.id)) : []); saveSel(); renderGuilds(); }
 
+function applyGuilds(d){
+  if(d.guilds) GUILDS = d.guilds;
+  if(d.accounts) renderAccounts(d);
+  loadSel(); renderGuilds();
+}
 async function loadGuilds(){
   const d = await api('guilds', {});
-  GUILDS = d.guilds || []; INVITE_URL = d.invite_url || '';
-  $('inviteLink').textContent = INVITE_URL ? 'Abrir convite do bot' : '';
-  $('inviteLink').href = INVITE_URL || '#';
-  loadSel(); renderGuilds();
+  applyGuilds(d);
+  if(d.errors && d.errors.length) $('tokErr').textContent = 'Aviso: ' + d.errors.join(' | ');
 }
 
 async function refreshState(){
   const d = await api('state');
-  renderMe(d);
+  renderAccounts(d);
   $('msgInput').value = d.message || localStorage.getItem('dmsg') || '';
   $('delayInput').value = d.delay || 2;
   $('modeInput').value = d.mode === 'all' ? 'all' : 'one';
   updMsg();
   renderJob(d.job);
-  if(d.has_token){ try{ await loadGuilds(); }catch(e){} }
+  if(ACCOUNTS.length){ try{ await loadGuilds(); }catch(e){} }
+  else { GUILDS = []; renderGuilds(); }
   if(d.job && d.job.running) startPoll();
 }
 
@@ -228,12 +240,9 @@ async function saveToken(){
   try{
     const d = await api('token', {token: tok});
     $('tokInput').value = '';
-    ME = d.me || {}; ACCOUNT = ME.id ? String(ME.id) : 'anon';
-    renderMe({has_token: true, type: d.type, me: d.me});
-    GUILDS = d.guilds || []; INVITE_URL = d.invite_url || '';
-    $('inviteLink').textContent = INVITE_URL ? 'Abrir convite do bot' : '';
-    $('inviteLink').href = INVITE_URL || '#';
-    loadSel(); renderGuilds();
+    renderAccounts(d);
+    applyGuilds(d);
+    if(d.errors && d.errors.length) $('tokErr').textContent = 'Aviso: ' + d.errors.join(' | ');
   }catch(e){ $('tokErr').textContent = e.message; }
   $('tokBtn').disabled = false; $('tokBtn').textContent = 'Ligar';
 }
@@ -245,20 +254,23 @@ async function joinInvite(){
   try{
     const d = await api('join', {invite: inv});
     $('inviteInput').value = '';
-    GUILDS = d.guilds || []; loadSel(); renderGuilds();
+    applyGuilds(d);
     $('joinErr').style.color = 'var(--ok)';
-    $('joinErr').textContent = d.joined ? ('Entrou em: ' + d.joined) : 'Entrou.';
+    let t = d.joined ? ('Entrou em: ' + d.joined) : 'Entrou.';
+    if(d.errors && d.errors.length) t += ' (' + d.errors.join(' | ') + ')';
+    $('joinErr').textContent = t;
   }catch(e){ $('joinErr').style.color = ''; $('joinErr').textContent = e.message; }
   $('joinBtn').disabled = false; $('joinBtn').textContent = 'Entrar por convite';
 }
-function copyInvite(){
-  if(!INVITE_URL) return;
-  if(navigator.clipboard) navigator.clipboard.writeText(INVITE_URL).then(()=>{
-    $('copyBtn').textContent = 'Copiado!';
-    setTimeout(()=>$('copyBtn').textContent = 'Copiar link do bot', 1500);
-  }).catch(()=>prompt('Copia o link:', INVITE_URL));
-  else prompt('Copia o link:', INVITE_URL);
+function copyInvite(url){
+  if(!url) return;
+  if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>{
+    $('joinErr').style.color = 'var(--ok)';
+    $('joinErr').textContent = 'Link copiado.';
+  }).catch(()=>prompt('Copia o link:', url));
+  else prompt('Copia o link:', url);
 }
+
 function variantCount(t){ return String(t || '').split(/^\s*-{3,}\s*$/m).map(s => s.trim()).filter(Boolean).length; }
 function updMsg(){
   const t = $('msgInput').value;
@@ -283,6 +295,7 @@ async function send(all){
     txt = 'Enviar para ' + SEL.size + ' servidor(es)';
   }
   txt += mode === 'all' ? ' (todos os canais de texto)?' : ' (1 canal por servidor)?';
+  txt += ' com ' + ACCOUNTS.length + ' conta(s)?';
   if(!confirm(txt)) return;
   $('sendBtn').disabled = true; $('sendAllBtn').disabled = true;
   try{

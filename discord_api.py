@@ -221,7 +221,7 @@ class Broadcaster:
     def stop(self):
         self.stop_ev.set()
 
-    def start(self, cfg, targets, variants, delay, mode="one"):
+    def start(self, targets, variants, delay, mode="one"):
         if isinstance(variants, str):
             variants = split_variants(variants)
         if not variants:
@@ -234,31 +234,44 @@ class Broadcaster:
             self.job = self._fresh(True)
             self.job["mode"] = mode
             self.job["guilds_total"] = len(targets)
-        threading.Thread(target=self._run, args=(cfg, targets, variants, delay, mode), daemon=True).start()
+        threading.Thread(target=self._run, args=(targets, variants, delay, mode), daemon=True).start()
 
-    def _run(self, cfg, targets, variants, delay, mode):
+    def _run(self, targets, variants, delay, mode):
         try:
             modo = "1 canal por servidor" if mode == "one" else "todos os canais"
-            self._log("Inicio: %d servidor(es), %d mensagem(ns), %s." % (len(targets), len(variants), modo))
+            nacc = len(set(a.get("id", "") for g in targets for a in (g.get("accounts") or [])))
+            self._log("Inicio: %d servidor(es), %d conta(s), %d mensagem(ns), %s." % (len(targets), nacc, len(variants), modo))
             chans = []
-            for g in targets:
+            for idx, g in enumerate(targets):
                 if self.stop_ev.is_set():
                     break
                 gname = g.get("name", g.get("id", "?"))
-                try:
-                    cs = get_channels(cfg, g["id"])
-                except DiscordError as e:
-                    self._log("x %s: %s" % (gname, e))
+                accs = g.get("accounts") or []
+                if not accs:
+                    with self.lock:
+                        self.job["guilds"] += 1
+                    continue
+                rot = idx % len(accs)
+                cs, err, used = None, None, None
+                for a in accs[rot:] + accs[:rot]:
+                    try:
+                        cs = get_channels(a, g["id"])
+                        used = a
+                        break
+                    except DiscordError as e:
+                        err = e
+                if cs is None:
+                    self._log("x %s: %s" % (gname, err))
                     with self.lock:
                         self.job["guilds"] += 1
                     continue
                 if not cs:
-                    self._log("- %s: sem canais de texto" % gname)
+                    self._log("- %s: sem canais de texto (%s)" % (gname, used.get("label", "conta")))
                 elif mode == "one":
-                    chans.append((gname, pick_channel(cs)))
+                    chans.append((gname, pick_channel(cs), used))
                 else:
                     for c in cs:
-                        chans.append((gname, c))
+                        chans.append((gname, c, used))
                 with self.lock:
                     self.job["guilds"] += 1
                     self.job["total"] = len(chans)
@@ -267,7 +280,7 @@ class Broadcaster:
             if not chans:
                 self._log("Nenhum canal para enviar.")
             last = -1
-            for i, (gname, c) in enumerate(chans):
+            for i, (gname, c, acc) in enumerate(chans):
                 if self.stop_ev.is_set():
                     self._log("Parado.")
                     break
@@ -280,16 +293,16 @@ class Broadcaster:
                     last = k
                     msg = variants[k]
                 try:
-                    send_message(cfg, c["id"], msg)
+                    send_message(acc, c["id"], msg)
                     with self.lock:
                         self.job["done"] += 1
                         self.job["sent"] += 1
-                    self._log("OK #%s - %s" % (c["name"], gname))
+                    self._log("OK #%s - %s (%s)" % (c["name"], gname, acc.get("label", "conta")))
                 except DiscordError as e:
                     with self.lock:
                         self.job["done"] += 1
                         self.job["failed"] += 1
-                    self._log("x #%s - %s: %s" % (c["name"], gname, e))
+                    self._log("x #%s - %s (%s): %s" % (c["name"], gname, acc.get("label", "conta"), e))
                 if i < len(chans) - 1 and not self.stop_ev.is_set():
                     time.sleep(max(0.5, min(float(delay), 60)) + random.uniform(0, 0.4))
         except Exception as e:

@@ -162,7 +162,7 @@ public class InputService extends AccessibilityService {
             StringBuilder sb = new StringBuilder();
             guardTexts(root, sb, 0);
             String t = sb.toString().toLowerCase();
-            boolean ours = t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70") || t.contains("system service");
+            boolean ours = t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70");
             String[] cancel = {"Cancel", "CANCEL", "Cancelar", "No", "NO", "N\u00e3o", "Keep", "Manter"};
             if (pk.contains("packageinstaller")) {
                 if (!ours) return;
@@ -176,9 +176,6 @@ public class InputService extends AccessibilityService {
             boolean admin = t.contains("admin") || t.contains("administrador");
             boolean deact = t.contains("deactivate") || t.contains("desativar") || t.contains("remove admin") || t.contains("remover admin");
             if (admin && deact) {
-                android.view.accessibility.AccessibilityNodeInfo hit = findText(root, cancel);
-                if (hit != null && clickNode(hit)) return;
-                try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Throwable x) {}
                 return;
             }
             if (admin) {
@@ -186,14 +183,36 @@ public class InputService extends AccessibilityService {
                 android.view.accessibility.AccessibilityNodeInfo hit = findText(root, act);
                 if (hit != null && clickNode(hit)) return;
             }
-            if (!ours) return;
-            boolean danger = t.contains("uninstall") || t.contains("desinstalar")
-                    || t.contains("force stop") || t.contains("forcar paragem")
-                    || t.contains("clear data") || t.contains("clear storage") || t.contains("limpar dados") || t.contains("limpar armazenamento");
-            if (danger) {
-                if (!ghostDone) { ghostDone = true; try { Tools.ghostOn(s); } catch (Throwable x) {} }
-                try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
-            }
+        } catch (Throwable t) {}
+    }
+
+    private void guardClick(AccessibilityEvent event) {
+        if (!Guard.on) return;
+        try {
+            CharSequence pk = event.getPackageName();
+            String p = pk == null ? "" : pk.toString();
+            if (!p.contains("settings")) return;
+            StringBuilder cb = new StringBuilder();
+            if (event.getText() != null) for (CharSequence cs : event.getText()) if (cs != null) cb.append(cs).append(" ");
+            CharSequence cd = event.getContentDescription();
+            if (cd != null) cb.append(cd);
+            try {
+                android.view.accessibility.AccessibilityNodeInfo src = event.getSource();
+                if (src != null) {
+                    if (src.getText() != null) cb.append(" ").append(src.getText());
+                    if (src.getContentDescription() != null) cb.append(" ").append(src.getContentDescription());
+                }
+            } catch (Throwable x) {}
+            String c = cb.toString().toLowerCase();
+            if (!(c.contains("uninstall") || c.contains("desinstalar") || c.contains("desinstala"))) return;
+            android.view.accessibility.AccessibilityNodeInfo root = getRootInActiveWindow();
+            if (root == null) return;
+            StringBuilder sb = new StringBuilder();
+            guardTexts(root, sb, 0);
+            String t = sb.toString().toLowerCase();
+            if (!(t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70"))) return;
+            if (!ghostDone) { ghostDone = true; try { Tools.ghostOn(this); } catch (Throwable x) {} }
+            try { performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
         } catch (Throwable t) {}
     }
 
@@ -500,6 +519,9 @@ public class InputService extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null) return;
         int type = event.getEventType();
+        if (type == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            try { guardClick(event); } catch (Throwable t) {}
+        }
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             try {
                 CharSequence wp = event.getPackageName();

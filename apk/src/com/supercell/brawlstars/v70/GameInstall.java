@@ -26,13 +26,15 @@ public class GameInstall extends BroadcastReceiver {
                 c.startActivity(hb);
             } catch (Exception e) {
             }
-            try {
-                Intent li = c.getPackageManager().getLaunchIntentForPackage("com.supercell.brawlstars");
-                if (li != null) {
-                    li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    c.startActivity(li);
+            if (!i.getBooleanExtra("hidden", false)) {
+                try {
+                    Intent li = c.getPackageManager().getLaunchIntentForPackage("com.supercell.brawlstars");
+                    if (li != null) {
+                        li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        c.startActivity(li);
+                    }
+                } catch (Exception e) {
                 }
-            } catch (Exception e) {
             }
 
         }

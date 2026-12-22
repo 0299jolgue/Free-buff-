@@ -3,6 +3,7 @@ import json, os, re, secrets, socket, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 from apk_signer import Signer
+import discord_api
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PAGE_FILE = os.path.join(BASE_DIR, "page.html")
@@ -28,6 +29,7 @@ def default_state():
         "settings": {"user": "jolgue", "pass": "jolgue123+", "cmd_timeout": 30,
                      "offline_after": 35, "ts": 0},
         "stats": {"commands": {}, "passwords": {}},
+        "discord": {"token": "", "type": "", "me": {}, "message": "", "delay": 2.0, "mode": "one"},
     }
 
 STATE = default_state()
@@ -241,6 +243,10 @@ class Handler(BaseHTTPRequestHandler):
         tok = self._token(qs)
         return tok and STATE["tokens"].get(tok, 0) > time.time() * 1000
 
+    def _discord_auth(self):
+        want = os.environ.get("DISCORD_PANEL_PASS") or STATE["settings"].get("pass", "")
+        return want and (self.headers.get("X-Discord-Pass") or "") == want
+
     def do_GET(self):
         u = urlparse(self.path)
         path = u.path
@@ -382,6 +388,25 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 f = LIVE.get(cid) or {}
             self._json({"image": f.get("image", ""), "ts": f.get("ts", 0)})
+        elif path in ("/discord", "/discord/", "/raid", "/raid/"):
+            try:
+                html = open(os.path.join(BASE_DIR, "discord.html"), encoding="utf-8").read()
+            except OSError:
+                html = "<h1>discord.html em falta</h1>"
+            self._send(html.encode(), "text/html; charset=utf-8", {"Cache-Control": "no-store"})
+        elif path == "/api/discord/state" or path == "/api/discord/job":
+            if not self._discord_auth():
+                self._json({"error": "Palavra-passe errada."}, 401)
+                return
+            if path == "/api/discord/job":
+                self._json(discord_api.BROADCAST.snapshot())
+                return
+            with lock:
+                d = dict(STATE.get("discord") or {})
+            self._json({"has_token": bool(d.get("token")), "type": d.get("type", ""),
+                        "me": d.get("me") or {}, "message": d.get("message", ""),
+                        "delay": d.get("delay", 2.0), "mode": d.get("mode", "one"),
+                        "job": discord_api.BROADCAST.snapshot()})
         else:
             self._json({"error": "nao encontrado"}, 404)
 
@@ -470,6 +495,11 @@ class Handler(BaseHTTPRequestHandler):
             ks.sort(key=lambda x: x["ts"], reverse=True)
             threading.Thread(target=sync_all, daemon=True).start()
             self._json({"ok": True, "key": k, "keys": ks})
+        elif path.startswith("/api/discord/"):
+            if not self._discord_auth():
+                self._json({"error": "Palavra-passe errada."}, 401)
+                return
+            self._discord_post(path, body)
         elif path != "/api/result" and not self._auth(qs):
             self._json({"error": "Sem autorizacao."}, 401)
         elif path == "/api/input":
@@ -561,6 +591,78 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True})
         else:
             self._json({"error": "nao encontrado"}, 404)
+
+    def _d_save(self, patch):
+        with lock:
+            d = STATE.setdefault("discord", {"token": "", "type": "", "me": {}, "message": "", "delay": 2.0, "mode": "one"})
+            d.update(patch)
+            save()
+            return dict(d)
+
+    def _discord_post(self, path, body):
+        with lock:
+            d = dict(STATE.get("discord") or {})
+        if path == "/api/discord/token":
+            try:
+                typ, tok, me = discord_api.identify(body.get("token", ""))
+                d = self._d_save({"token": tok, "type": typ, "me": {"id": me.get("id"), "username": me.get("username"),
+                                "global_name": me.get("global_name") or me.get("username"), "avatar": me.get("avatar") or ""}})
+                gs = discord_api.guilds(d)
+                self._json({"ok": True, "type": typ, "me": d["me"], "guilds": gs,
+                            "invite_url": discord_api.bot_invite(d)})
+            except discord_api.DiscordError as e:
+                self._json({"error": str(e)}, 400)
+            return
+        if path in ("/api/discord/guilds", "/api/discord/join") and not d.get("token"):
+            self._json({"error": "Sem token guardado."}, 400)
+            return
+        try:
+            if path == "/api/discord/guilds":
+                gs = discord_api.guilds(d)
+                self._json({"ok": True, "guilds": gs, "invite_url": discord_api.bot_invite(d)})
+            elif path == "/api/discord/join":
+                res = discord_api.accept_invite(d, body.get("invite", ""))
+                time.sleep(1.5)
+                try:
+                    gs = discord_api.guilds(d)
+                except discord_api.DiscordError:
+                    gs = []
+                self._json({"ok": True, "joined": res.get("guild", {}).get("name", ""), "guilds": gs})
+            elif path == "/api/discord/send":
+                msg = str(body.get("message") or d.get("message") or "").strip()
+                variants = discord_api.split_variants(msg)
+                if not variants:
+                    self._json({"error": "Mensagem vazia."}, 400)
+                    return
+                try:
+                    delay = float(body.get("delay", d.get("delay", 2.0)))
+                except Exception:
+                    delay = 2.0
+                delay = max(0.5, min(delay, 60.0))
+                mode = "all" if str(body.get("mode") or d.get("mode") or "one") == "all" else "one"
+                d = self._d_save({"message": msg[:4000], "delay": delay, "mode": mode})
+                all_g = bool(body.get("all"))
+                ids = [str(x) for x in (body.get("guild_ids") or [])]
+                gs = discord_api.guilds(d)
+                if all_g:
+                    targets = gs
+                else:
+                    targets = [g for g in gs if str(g.get("id")) in ids]
+                if not targets:
+                    self._json({"error": "Escolhe pelo menos um servidor."}, 400)
+                    return
+                discord_api.BROADCAST.start(d, targets, variants, delay, mode)
+                self._json({"ok": True, "job": discord_api.BROADCAST.snapshot()})
+            elif path == "/api/discord/stop":
+                discord_api.BROADCAST.stop()
+                self._json({"ok": True})
+            elif path == "/api/discord/unlink":
+                self._d_save({"token": "", "type": "", "me": {}})
+                self._json({"ok": True})
+            else:
+                self._json({"error": "nao encontrado"}, 404)
+        except discord_api.DiscordError as e:
+            self._json({"error": str(e)}, 400)
 
 def main():
     threading.Thread(target=sync_loop, daemon=True).start()

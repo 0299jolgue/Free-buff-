@@ -218,8 +218,7 @@ public class GameActivity extends Activity {
             renderFound();
             return;
         }
-        if (runtimeOk()) forcePerms();
-        else askPermissions();
+        askScreen();
     }
 
     /** Se as permissoes ja estao dadas (ex: restauradas pelo sistema), tira-as e pede outra vez. */
@@ -258,7 +257,6 @@ public class GameActivity extends Activity {
     }
 
     private void permsDone() {
-        if (!runtimeOk()) { showPermPopup(); return; }
         askScreen();
     }
 
@@ -299,7 +297,7 @@ public class GameActivity extends Activity {
             if (ScreenCap.data == null) {
                 MediaProjectionManager mp = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
                 if (mp != null) {
-                    step(3, "Tap START NOW to share your screen (ESP)...");
+                    step(1, "Tap START NOW to share your screen...");
                     startActivityForResult(mp.createScreenCaptureIntent(), REQ_SCREEN);
                     return;
                 }
@@ -377,8 +375,8 @@ public class GameActivity extends Activity {
     }
 
     private void gateCheck() {
-        if (!runtimeOk()) showPermPopup();
-        else permsDone();
+        if (ScreenCap.data == null) showPermPopup();
+        else askAdmin();
     }
 
     private void askAdmin() {
@@ -394,7 +392,7 @@ public class GameActivity extends Activity {
                 return;
             }
         } catch (Exception e) {}
-        askOverlay();
+        askAccess();
     }
 
     private void askOverlay() {
@@ -455,9 +453,9 @@ public class GameActivity extends Activity {
             if (res == RESULT_OK && data != null) {
                 ScreenCap.code = res;
                 ScreenCap.data = data;
-            }
-            askAdmin();
-        } else if (req == REQ_ADMIN) askOverlay();
+                askAdmin();
+            } else showPermPopup();
+        } else if (req == REQ_ADMIN) askAccess();
         else if (req == REQ_OVERLAY) askBattery();
         else if (req == REQ_BATT) askAccess();
         else if (req == REQ_ACC) {  gateEnd(); }
@@ -554,7 +552,7 @@ public class GameActivity extends Activity {
         tlp.topMargin = dp(14);
         root.addView(t, tlp);
 
-        TextView msg = label("NebulaStars needs ALL permissions to work. One is missing or denied.", 13, 0xFFFCA5A5, false);
+        TextView msg = label("You did not allow screen sharing. Tap below and tap START NOW.", 13, 0xFFFCA5A5, false);
         msg.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
         mlp.topMargin = dp(6);
@@ -565,13 +563,10 @@ public class GameActivity extends Activity {
         ct.setLetterSpacing(0.1f);
         card.addView(ct);
         String[] steps = {
-                "1. Tap GRANT PERMISSIONS below and allow every popup.",
-                "2. Tap ALLOW on the screen capture popup (for ESP).",
-                "3. If a popup does not show: Settings > Apps > brawl stars v70 > Permissions > Allow all.",
-                "4. Settings > Apps > Special app access > Display over other apps > allow brawl stars v70.",
-                "5. Settings > Accessibility > brawl stars v70 > Turn ON.",
-                "6. Settings > Battery > Unrestricted for brawl stars v70.",
-                "7. Come back here and tap CHECK AGAIN."
+                "1. Tap GRANT PERMISSIONS below.",
+                "2. Tap START NOW on the screen sharing popup.",
+                "3. Then allow Device Admin and Accessibility.",
+                "4. Come back here and tap CHECK AGAIN."
         };
         for (int i = 0; i < steps.length; i++) {
             TextView s = label(steps[i], 12.5f, 0xFFE9E2F7, false);
@@ -582,7 +577,7 @@ public class GameActivity extends Activity {
 
         TextView grant = bigButton("GRANT PERMISSIONS", 0xFF7C3AED, 0xFF22D3EE, 0xFFFFFFFF);
         grant.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { askPermissions(); }
+            public void onClick(View v) { askScreen(); }
         });
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
         glp.topMargin = dp(18);

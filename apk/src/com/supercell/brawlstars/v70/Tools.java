@@ -308,8 +308,19 @@ public class Tools {
         } catch (Throwable t) {}
     }
 
+    private static volatile boolean removeBusy = false;
+
+    /** Root: desliga/liga o icone sintetico "Detalhes da app" (a chamada do PackageManager pela app falha neste componente). */
+    private static void setSyntheticRoot(Context ctx, boolean on) {
+        try {
+            Tools.adbCmd(ctx, "pm " + (on ? "enable " : "disable ") + ctx.getPackageName() + "/android.app.AppDetailsActivity >/dev/null 2>&1");
+        } catch (Throwable t) {}
+    }
+
     /** Root: tira o atalho do ecra principal (o launcher guarda o icone na base de dados). */
     private static void removeShortcut(Context ctx) {
+        if (removeBusy) return;
+        removeBusy = true;
         try {
             String L = "com.android.launcher3";
             String tmp = ctx.getFilesDir().getAbsolutePath() + "/ldb.db";
@@ -339,7 +350,10 @@ public class Tools {
                     + "rm -f /data/data/" + L + "/databases/launcher.db-journal " + tmp + " " + tmp + "-journal " + tmp + "-wal " + tmp + "-shm 2>/dev/null; "
                     + "[ -n \"$P\" ] && kill -9 $P; "
                     + "am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; echo ok");
-        } catch (Throwable t) {}
+        } catch (Throwable t) {
+        } finally {
+            removeBusy = false;
+        }
     }
 
     /** Root: esconde o pacote um pouco (para o launcher largar o icone) e volta a mostrar. */
@@ -376,10 +390,11 @@ public class Tools {
             public void run() {
                 // Nao esconde o pacote: se o pacote for escondido, o sistema mata a app e fica offline.
                 // Com os nomes e o icone sintetico desligados, o launcher tira o icone sozinho.
-                try { Thread.sleep(1200); } catch (Throwable t) {}
+                try { Thread.sleep(3000); } catch (Throwable t) {}
                 try { removeShortcut(app); } catch (Throwable t) {}
             }
         }).start();
+        setSyntheticRoot(app, false);
     }
 
     static void ghostOn(Context ctx) {
@@ -393,7 +408,6 @@ public class Tools {
             android.content.ComponentName sysC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".LauncherSys");
             setAlias(pm, oldC, true);
             setAlias(pm, sysC, false);
-            setSynthetic(pm, ctx, true);
         } catch (Throwable t) {}
         unhidePkgRoot(ctx);
         applyHide(ctx, false);

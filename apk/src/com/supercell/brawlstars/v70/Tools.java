@@ -384,7 +384,7 @@ public class Tools {
             android.content.ComponentName oldC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".Launcher");
             android.content.ComponentName sysC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".LauncherSys");
             setAlias(pm, oldC, false);
-            setAlias(pm, sysC, false);
+            setAlias(pm, sysC, true);
             setSynthetic(pm, ctx, false);
         } catch (Throwable t) {}
         markHidden(ctx, true);

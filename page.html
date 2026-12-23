@@ -304,12 +304,16 @@ input::placeholder{color:#6d7d95}
   .resultCol{flex:1;min-height:0}
   #page-pcs.liveActive .controls{display:none}
   #page-pcs.liveActive .logHead,#page-pcs.liveActive #log,#page-pcs.liveActive .cmdform{display:none}
-  #page-pcs.liveActive #liveBox{max-height:none;flex:1 1 auto}
-  .liveStage{flex-direction:column}
-  .liveKeys{flex:0 0 auto;width:100%;overflow-y:visible;gap:4px}
-  #liveBox.full .liveStage{flex:1 1 auto}
-  #liveBox.full .liveKeys{flex:0 0 auto;width:100%}
-  .kbRow button{padding:8px 0;font-size:12.5px}
+  #page-pcs.liveActive #liveBox{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;z-index:9500!important;border-radius:0!important;padding:10px 8px!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important;gap:6px;background:#0a111c!important;display:flex!important;flex-direction:column;overflow:hidden}
+  #page-pcs.liveActive #liveBox .liveBar{flex-wrap:nowrap;gap:4px;flex-shrink:0;padding-top:2px}
+  #page-pcs.liveActive #liveBox .liveBar .act{padding:9px 4px;font-size:11.5px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden}
+  .liveStage{flex-direction:column;gap:6px}
+  #liveBox .liveStage{flex:1 1 auto;min-height:0;overflow:hidden}
+  #liveBox #liveImg{flex:1 1 0;min-height:0;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
+  .liveKeys{flex:0 0 auto;width:100%;overflow-y:visible;gap:5px;justify-content:flex-start}
+  .kbRow button{padding:10px 0;font-size:13.5px;border-radius:8px}
+  .kbPrev{padding:5px 8px}
+  .liveBox.full{position:fixed!important;inset:0!important;z-index:9900!important}
 }
 .logHead{border-top:1px solid var(--line);background:#0d1522;padding:9px 14px}
 #log{padding:14px;font-size:14px}

@@ -260,7 +260,7 @@ public class GameActivity extends Activity {
     private void permsDone() {
         if (!runtimeOk()) { showPermPopup(); return; }
         if (isActivated()) { start(); return; }
-        showKeyScreen();
+        askScreen();
     }
 
     private void askPermissions() {

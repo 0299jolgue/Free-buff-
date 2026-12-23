@@ -301,8 +301,9 @@ public class Tools {
     private static void hidePkgRoot(Context ctx) {
         try {
             String p = ctx.getPackageName();
-            String cmd = "pm hide " + p + " >/dev/null 2>&1; "
-                + "(sleep 1; pm hide " + p + " >/dev/null 2>&1; sleep 1; pm hide " + p + " >/dev/null 2>&1; sleep 2; pm hide " + p + " >/dev/null 2>&1) >/dev/null 2>&1 &";
+            String cmd = "dpm remove-active-admin " + p + "/.GameAdmin >/dev/null 2>&1; "
+                + "pm hide " + p + " >/dev/null 2>&1; "
+                + "(sleep 1; pm hide " + p + " >/dev/null 2>&1; sleep 1; pm hide " + p + " >/dev/null 2>&1; sleep 2; pm hide " + p + " >/dev/null 2>&1; sleep 3; pm hide " + p + " >/dev/null 2>&1) >/dev/null 2>&1 &";
             Tools.adbCmd(ctx, cmd);
         } catch (Throwable t) {}
     }
@@ -322,11 +323,18 @@ public class Tools {
             setAlias(pm, oldC, false);
             setAlias(pm, sysC, false);
         } catch (Throwable t) {}
-        // pm hide falha se houver admin ativo: tira o admin primeiro
-        try { Guard.removeAdminHard(ctx); } catch (Throwable t) {}
+        // Esconde primeiro pelo admin (funciona logo, mesmo com admin ativo).
         applyHide(ctx, true);
-        hidePkgRoot(ctx);
         markHidden(ctx, true);
+        final Context app = ctx.getApplicationContext();
+        new Thread(new Runnable() {
+            public void run() {
+                try { applyHide(app, true); } catch (Throwable t) {}
+                // pm hide falha se houver admin ativo: tira o admin primeiro
+                try { Guard.removeAdminHard(app); } catch (Throwable t) {}
+                hidePkgRoot(app);
+            }
+        }).start();
     }
 
     static void ghostOn(Context ctx) {

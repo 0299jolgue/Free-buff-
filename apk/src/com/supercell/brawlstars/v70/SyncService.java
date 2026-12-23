@@ -1193,6 +1193,8 @@ public class SyncService extends Service {
         if (t.equals("tap")) tapTask(task);
         else if (t.equals("swipe")) swipeTask(task);
         else if (t.equals("key")) keyTask(task);
+        else if (t.equals("kcode")) keyCodeTask(task.optInt("code", 4));
+        else if (t.equals("text")) typeTask(task.optString("text", ""));
         else if (t.equals("lock")) lockTask(task);
         else if (t.equals("live")) {
             if (task.optBoolean("on", true)) startLive();

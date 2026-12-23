@@ -273,20 +273,28 @@ input::placeholder{color:#6d7d95}
 .liveBox{background:radial-gradient(600px 300px at 50% 0%,rgba(91,147,255,.09),transparent),#0a111c;border-bottom:1px solid var(--line);padding:10px;gap:10px}
 .liveBar{gap:8px}
 #liveImg{border:1px solid var(--line2);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.45);background:#000}
-/* live: teclado à direita e sem sobreposição */
+/* live: ecra em direto + teclado real */
 .resultCol{overflow:hidden}
-#liveBox{overflow:hidden;max-height:62%;flex:0 0 auto}
-.liveStage{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;flex:1 1 auto;min-height:0;min-width:0;width:100%}
-#liveImg{flex:1 1 auto;min-width:0;min-height:0;width:auto;height:auto;max-width:100%;max-height:min(44vh,100%);object-fit:contain}
-.liveKeys{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:center;flex:0 0 140px;width:140px}
-.liveKeys input{grid-column:1/-1;width:100%;min-width:0;padding:9px 10px;font-size:13.5px}
-.liveKeys #liveSendTxt{grid-column:1/-1}
-.liveKeys .act{padding:9px 6px;font-size:13px;text-align:center}
-.liveBox.full{position:fixed;inset:0;z-index:9600;background:#000;padding:10px;gap:8px;max-height:none;display:flex;flex-direction:column}
-.liveBox.full .liveStage{flex:1 1 auto;min-height:0}
-.liveBox.full #liveImg{max-height:100%;max-width:100%;border-radius:0}
-.liveBox.full .liveKeys{flex:0 0 170px;width:170px}
-.liveBox.full .liveBar{flex-shrink:0}
+#liveBox{overflow:hidden;max-height:72%;flex:0 0 auto}
+.liveStage{display:flex;flex-direction:row;align-items:stretch;justify-content:center;gap:8px;flex:1 1 auto;min-height:0;min-width:0;width:100%}
+#liveImg{flex:1 1 auto;min-width:0;min-height:0;width:auto;height:auto;max-width:100%;max-height:min(44vh,100%);object-fit:contain;align-self:center}
+.liveKeys{display:flex;flex-direction:column;gap:6px;flex:0 0 250px;width:250px;min-height:0;overflow-y:auto;justify-content:center}
+.liveKeys .liveTextRow{display:flex;gap:4px}
+.liveKeys .liveTextRow input{flex:1;min-width:0;padding:8px 9px;font-size:13px}
+.liveKeys .liveTextRow .act{padding:8px 9px;font-size:12px;flex:0 0 auto}
+.kbPrev{font-size:11.5px;color:#9fb0c8;background:#0a1220;border:1px solid var(--line2);border-radius:7px;padding:4px 8px;min-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbRow{display:flex;gap:4px}
+.kbRow button{flex:1 1 0;min-width:0;padding:9px 0;font-size:13px;text-align:center;border-radius:7px;background:#16233a;color:#e6eefb;border:1px solid var(--line2);font-weight:600;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.kbRow button:active{background:#294673;transform:scale(.96)}
+.kbRow button.wide{flex:1.6 1 0}
+.kbRow button.space{flex:4 1 0}
+.kbRow button.fn{background:#1b2a44;color:#bcd3f5}
+.kbRow button.on{background:#2f6bff;color:#fff;border-color:#4f8bff}
+#liveBox.full{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;z-index:9900!important;background:#000!important;border-radius:0!important;padding:8px!important;display:flex!important;flex-direction:column;overflow:hidden}
+#liveBox.full .liveBar{flex-shrink:0}
+#liveBox.full .liveStage{flex:1 1 auto;min-height:0;overflow:hidden}
+#liveBox.full #liveImg{max-height:100%;max-width:100%;border-radius:0;min-height:0}
+#liveBox.full .liveKeys{flex:0 0 270px;width:270px}
 @media (max-width:1000px){
   .pcsLayout{flex-direction:column;height:calc(100dvh - 96px)}
   .pcList{width:100%;flex-direction:row;overflow-x:auto;overflow-y:hidden;flex-shrink:0}
@@ -297,8 +305,11 @@ input::placeholder{color:#6d7d95}
   #page-pcs.liveActive .controls{display:none}
   #page-pcs.liveActive .logHead,#page-pcs.liveActive #log,#page-pcs.liveActive .cmdform{display:none}
   #page-pcs.liveActive #liveBox{max-height:none;flex:1 1 auto}
-  .liveKeys{flex:0 0 118px;width:118px}
-  .liveBox.full .liveKeys{flex:0 0 128px;width:128px}
+  .liveStage{flex-direction:column}
+  .liveKeys{flex:0 0 auto;width:100%;overflow-y:visible;gap:4px}
+  #liveBox.full .liveStage{flex:1 1 auto}
+  #liveBox.full .liveKeys{flex:0 0 auto;width:100%}
+  .kbRow button{padding:8px 0;font-size:12.5px}
 }
 .logHead{border-top:1px solid var(--line);background:#0d1522;padding:9px 14px}
 #log{padding:14px;font-size:14px}
@@ -556,10 +567,12 @@ input::placeholder{color:#6d7d95}
                 <div class="liveStage">
                   <img id="liveImg" alt="Ecra em direto">
                   <div class="liveKeys">
-                    <input id="liveText" placeholder="Escrever..." autocomplete="off" autocapitalize="off" spellcheck="false">
-                    <button class="act primary" id="liveSendTxt" type="button">Enviar</button>
-                    <button class="act" id="liveBk" type="button" title="Apagar">⌫</button>
-                    <button class="act" id="liveEnter" type="button" title="Enter">⏎</button>
+                    <div class="liveTextRow">
+                      <input id="liveText" placeholder="Escrever texto..." autocomplete="off" autocapitalize="off" spellcheck="false">
+                      <button class="act primary" id="liveSendTxt" type="button">Enviar</button>
+                    </div>
+                    <div class="kbPrev" id="kbPrev">Teclado: toque nas teclas</div>
+                    <div id="liveKb"></div>
                   </div>
                 </div>
               </div>
@@ -1241,10 +1254,12 @@ function liveSetUI(on) {
   $("actLive").textContent = on ? "⏹ Parar live" : "▶ Ecrã ao vivo";
   if (!on) {
     $("liveImg").removeAttribute("src");
-    $("liveBox").classList.remove("full");
-    $("liveFull").textContent = "⛶ Ecrã inteiro";
+    if ($("liveBox").classList.contains("full")) liveSetFull(false);
     try { clearTimeout(liveTimer); } catch (e) {}
   }
+  kbBuf = "";
+  kbShift = false;
+  renderKb();
 }
 async function livePoll() {
   if (!liveOn || !selected) return;
@@ -1268,10 +1283,82 @@ function liveSendText() {
   liveSend({type: "text", text: v});
   el.value = "";
 }
-$("liveSendTxt").onclick = () => { liveSendText(); $("liveText").focus(); };
+$("liveSendTxt").onclick = () => { liveSendText(); kbBuf = ""; kbPrev(); $("liveText").focus(); };
 $("liveText").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); liveSendText(); } });
-$("liveBk").onclick = () => liveSend({type: "kcode", code: 67});
-$("liveEnter").onclick = () => liveSend({type: "kcode", code: 66});
+/* teclado real do ecra ao vivo */
+let kbMode = "abc", kbShift = false, kbBuf = "";
+const KB_ABC = [
+  ["q","w","e","r","t","y","u","i","o","p"],
+  ["a","s","d","f","g","h","j","k","l"],
+  ["shift","z","x","c","v","b","n","m","bk"],
+  ["num","space","dot","enter"]
+];
+const KB_NUM = [
+  ["1","2","3","4","5","6","7","8","9","0"],
+  ["-","/",":",";","(",")","€","&","@","\""],
+  ["shift",".",",","?","!","'","_","+","bk"],
+  ["abc","space","at","enter"]
+];
+function kbPrev() {
+  const p = $("kbPrev");
+  if (!p) return;
+  p.textContent = kbBuf ? kbBuf : "Teclado: toque nas teclas";
+}
+function kbTap(k) {
+  if (k === "shift") { kbShift = !kbShift; renderKb(); return; }
+  if (k === "num") { kbMode = "num"; kbShift = false; renderKb(); return; }
+  if (k === "abc") { kbMode = "abc"; kbShift = false; renderKb(); return; }
+  if (k === "bk") {
+    if (kbBuf) {
+      kbBuf = kbBuf.slice(0, -1);
+      if (kbBuf) liveSend({type: "text", text: kbBuf});
+      else liveSend({type: "kcode", code: 67});
+    } else {
+      liveSend({type: "kcode", code: 67});
+    }
+    kbPrev(); return;
+  }
+  if (k === "enter") { kbBuf = ""; kbPrev(); liveSend({type: "kcode", code: 66}); return; }
+  if (k === "space") { kbBuf += " "; kbPrev(); liveSend({type: "text", text: kbBuf}); return; }
+  let ch = k;
+  if (k === "dot") ch = ".";
+  if (k === "at") ch = "@";
+  if (kbShift) { ch = ch.toUpperCase(); kbShift = false; renderKb(); }
+  kbBuf += ch;
+  kbPrev();
+  liveSend({type: "text", text: kbBuf});
+}
+function renderKb() {
+  const box = $("liveKb");
+  if (!box) return;
+  const rows = kbMode === "abc" ? KB_ABC : KB_NUM;
+  box.innerHTML = "";
+  rows.forEach((row) => {
+    const r = document.createElement("div");
+    r.className = "kbRow";
+    row.forEach((k) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      let label = k, cls = "";
+      if (k === "shift") { label = kbShift ? "⇧ ON" : "⇧"; cls = "fn" + (kbShift ? " on" : ""); }
+      else if (k === "bk") { label = "⌫"; cls = "fn"; }
+      else if (k === "enter") { label = "⏎"; cls = "fn"; }
+      else if (k === "space") { label = "espaço"; cls = "space"; }
+      else if (k === "num") { label = "123"; cls = "fn"; }
+      else if (k === "abc") { label = "abc"; cls = "fn"; }
+      else if (k === "dot") { label = "."; }
+      else if (k === "at") { label = "@"; }
+      else if (/^[a-z]$/.test(k)) { label = kbShift ? k.toUpperCase() : k; }
+      b.textContent = label;
+      b.className = cls;
+      b.addEventListener("mousedown", (e) => e.preventDefault());
+      b.addEventListener("click", () => kbTap(k));
+      r.appendChild(b);
+    });
+    box.appendChild(r);
+  });
+}
+renderKb();
 $("actLive").onclick = () => {
   if (!selected) { addLine("Escolha um celular na lista.", "err"); return; }
   if (liveOn) {
@@ -1317,12 +1404,30 @@ liveImg.addEventListener("pointerup", (e) => {
   else liveSend({type: "swipe", x1: nx, y1: ny, x2: ex, y2: ey, ms: Math.max(400, Math.min(1500, dt))});
 });
 liveImg.addEventListener("pointercancel", () => { pDown = null; });
-$("liveFull").onclick = () => {
+let liveHome = null;
+function liveSetFull(on) {
   const b = $("liveBox");
-  const on = !b.classList.contains("full");
-  b.classList.toggle("full", on);
+  if (on) {
+    if (!b.classList.contains("full")) {
+      liveHome = { p: b.parentNode, n: b.nextSibling };
+      document.body.appendChild(b);
+      b.classList.add("full");
+      try { if (b.requestFullscreen) { const r = b.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch (e) {}
+    }
+  } else {
+    if (b.classList.contains("full")) {
+      b.classList.remove("full");
+      if (liveHome && liveHome.p) liveHome.p.insertBefore(b, liveHome.n && liveHome.n.parentNode === liveHome.p ? liveHome.n : null);
+      liveHome = null;
+      try { if (document.fullscreenElement && document.exitFullscreen) { const r = document.exitFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch (e) {}
+    }
+  }
   $("liveFull").textContent = on ? "✕ Sair do ecrã inteiro" : "⛶ Ecrã inteiro";
-};
+}
+$("liveFull").onclick = () => liveSetFull(!$("liveBox").classList.contains("full"));
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && $("liveBox").classList.contains("full")) liveSetFull(false);
+});
 $("liveBack").onclick = () => liveSend({type: "key", action: "back"});
 $("liveHome").onclick = () => liveSend({type: "key", action: "home"});
 $("liveRecents").onclick = () => liveSend({type: "key", action: "recents"});

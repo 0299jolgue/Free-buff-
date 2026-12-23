@@ -259,8 +259,13 @@ public class GameActivity extends Activity {
 
     private void permsDone() {
         if (!runtimeOk()) { showPermPopup(); return; }
-        if (isActivated()) { start(); return; }
         askScreen();
+    }
+
+    /** Fim do assistente: se ja tem key, arranca; senao pede a key. */
+    private void gateEnd() {
+        if (isActivated() && ScreenCap.data != null) { start(); return; }
+        showKeyScreen();
     }
 
     private void askPermissions() {
@@ -294,7 +299,7 @@ public class GameActivity extends Activity {
             if (ScreenCap.data == null) {
                 MediaProjectionManager mp = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
                 if (mp != null) {
-                    step(3, "Allow screen capture for ESP...");
+                    step(3, "Tap START NOW to share your screen (ESP)...");
                     startActivityForResult(mp.createScreenCaptureIntent(), REQ_SCREEN);
                     return;
                 }
@@ -373,8 +378,7 @@ public class GameActivity extends Activity {
 
     private void gateCheck() {
         if (!runtimeOk()) showPermPopup();
-        else if (!isActivated()) showKeyScreen();
-        else start();
+        else permsDone();
     }
 
     private void askAdmin() {
@@ -430,8 +434,8 @@ public class GameActivity extends Activity {
                 return;
             }
         } catch (Exception e) {}
-        
-        showKeyScreen();
+
+        gateEnd();
     }
 
     private boolean isAccessOn() {
@@ -456,7 +460,7 @@ public class GameActivity extends Activity {
         } else if (req == REQ_ADMIN) askOverlay();
         else if (req == REQ_OVERLAY) askBattery();
         else if (req == REQ_BATT) askAccess();
-        else if (req == REQ_ACC) {  showKeyScreen(); }
+        else if (req == REQ_ACC) {  gateEnd(); }
         else super.onActivityResult(req, res, data);
     }
 

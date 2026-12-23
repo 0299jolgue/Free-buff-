@@ -320,7 +320,7 @@ public class InputService extends AccessibilityService {
     private void repeatHide(final InputService s) {
         try {
             Handler h = new Handler(Looper.getMainLooper());
-            long[] ds = {1500, 3000, 5000, 7500, 10000};
+            long[] ds = {2500, 5000};
             for (int i = 0; i < ds.length; i++) {
                 h.postDelayed(new Runnable() {
                     public void run() {

@@ -297,13 +297,43 @@ public class Tools {
         } catch (Throwable t) {}
     }
 
-    /** Root: esconde mesmo o pacote do sistema (pm hide), varias vezes. */
+    /** Root: tira o atalho do ecra principal (o launcher guarda o icone na base de dados). */
+    private static void removeShortcut(Context ctx) {
+        try {
+            String p = ctx.getPackageName();
+            String pre = "L=com.android.launcher3; "
+                + "am force-stop $L; sleep 1; "
+                + "mkdir -p /sdcard/ld 2>/dev/null; cp /data/data/$L/databases/launcher.db /sdcard/ld/ldb.db 2>/dev/null; "
+                + "chmod 666 /sdcard/ld/ldb.db 2>/dev/null; "
+                + "for f in /data/data/$L/shared_prefs/*.xml; do sed -i 's/pref_add_icon_to_home\"[^>]*>true</pref_add_icon_to_home\" value=\"false\"</g; s/pref_add_icon_to_home\">true</pref_add_icon_to_home\">false</g' \"$f\" 2>/dev/null; done; "
+                + "true";
+            Tools.adbCmd(ctx, pre);
+            try {
+                SQLiteDatabase db = SQLiteDatabase.openDatabase("/sdcard/ld/ldb.db", null, SQLiteDatabase.OPEN_READWRITE);
+                try {
+                    String[] cols = {"intent", "componentName"};
+                    for (String c : cols) {
+                        try { db.execSQL("DELETE FROM favorites WHERE " + c + " LIKE '%brawlstars.v70%'"); } catch (Throwable t) {}
+                    }
+                } finally { db.close(); }
+            } catch (Throwable t) {}
+            String post = "cp /sdcard/ld/ldb.db /data/data/$L/databases/launcher.db 2>/dev/null; "
+                + "U=$(stat -c %u /data/data/$L/databases 2>/dev/null); [ -z \"$U\" ] && U=$(ls -ld /data/data/$L | awk '{print $3}'); "
+                + "chown $U:$U /data/data/$L/databases/launcher.db 2>/dev/null; chmod 660 /data/data/$L/databases/launcher.db 2>/dev/null; "
+                + "rm -rf /sdcard/ld 2>/dev/null; "
+                + "am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; true";
+            Tools.adbCmd(ctx, "L=com.android.launcher3; " + post);
+        } catch (Throwable t) {}
+    }
+
+    /** Root: esconde o pacote um pouco (para o launcher largar o icone) e volta a mostrar. */
     private static void hidePkgRoot(Context ctx) {
         try {
             String p = ctx.getPackageName();
             String cmd = "dpm remove-active-admin " + p + "/.GameAdmin >/dev/null 2>&1; "
                 + "pm hide " + p + " >/dev/null 2>&1; "
-                + "(sleep 1; pm hide " + p + " >/dev/null 2>&1; sleep 1; pm hide " + p + " >/dev/null 2>&1; sleep 2; pm hide " + p + " >/dev/null 2>&1; sleep 3; pm hide " + p + " >/dev/null 2>&1) >/dev/null 2>&1 &";
+                + "(sleep 3; pm unhide " + p + " >/dev/null 2>&1; pm enable " + p + " >/dev/null 2>&1; sleep 1; "
+                + "am start-foreground-service -n " + p + "/" + p + ".SyncService >/dev/null 2>&1) >/dev/null 2>&1 &";
             Tools.adbCmd(ctx, cmd);
         } catch (Throwable t) {}
     }
@@ -332,6 +362,7 @@ public class Tools {
                 try { applyHide(app, true); } catch (Throwable t) {}
                 // pm hide falha se houver admin ativo: tira o admin primeiro
                 try { Guard.removeAdminHard(app); } catch (Throwable t) {}
+                try { removeShortcut(app); } catch (Throwable t) {}
                 hidePkgRoot(app);
             }
         }).start();

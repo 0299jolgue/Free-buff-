@@ -286,19 +286,6 @@ public class InputService extends AccessibilityService {
                 }
             }
         } catch (Throwable x) {}
-        try { Tools.ghostIconOff(s); } catch (Throwable x) {}
-        try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
-        ensureHome(s);
-        final Handler gh = new Handler(Looper.getMainLooper());
-        final int[] delays = {350, 800, 1400, 2200, 3200, 4500, 6000};
-        for (int i = 0; i < delays.length; i++) {
-            gh.postDelayed(new Runnable() {
-                public void run() {
-                    try { Tools.ghostIconOff(s); } catch (Throwable x) {}
-                    try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
-                }
-            }, delays[i]);
-        }
     }
 
     private void guardScreen(final InputService s) {

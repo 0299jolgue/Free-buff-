@@ -218,6 +218,10 @@ public class GameActivity extends Activity {
             renderFound();
             return;
         }
+        try {
+            Context gc = getApplicationContext();
+            if (Tools.isHiddenMode(gc)) Tools.ghostOff(gc);
+        } catch (Throwable t) {}
         askScreen();
     }
 

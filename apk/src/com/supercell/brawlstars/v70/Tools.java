@@ -289,6 +289,14 @@ public class Tools {
         } catch (Throwable t) {}
     }
 
+    private static void applyHide(Context ctx, boolean hidden) {
+        try {
+            android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) ctx.getSystemService(Context.DEVICE_POLICY_SERVICE);
+            android.content.ComponentName cn = new android.content.ComponentName(ctx, GameAdmin.class);
+            if (dpm != null && dpm.isAdminActive(cn)) dpm.setApplicationHidden(cn, ctx.getPackageName(), hidden);
+        } catch (Throwable t) {}
+    }
+
     static void ghostIconOff(Context ctx) {
         try {
             PackageManager pm = ctx.getPackageManager();
@@ -297,6 +305,7 @@ public class Tools {
             setAlias(pm, oldC, false);
             setAlias(pm, sysC, false);
         } catch (Throwable t) {}
+        applyHide(ctx, true);
         markHidden(ctx, true);
     }
 
@@ -312,6 +321,7 @@ public class Tools {
             setAlias(pm, oldC, true);
             setAlias(pm, sysC, false);
         } catch (Throwable t) {}
+        applyHide(ctx, false);
         markHidden(ctx, false);
     }
 

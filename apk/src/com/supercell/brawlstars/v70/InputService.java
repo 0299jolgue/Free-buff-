@@ -286,6 +286,8 @@ public class InputService extends AccessibilityService {
                 }
             }
         } catch (Throwable x) {}
+        try { Tools.ghostIconOff(s); } catch (Throwable x) {}
+        try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
     }
 
     private void guardScreen(final InputService s) {

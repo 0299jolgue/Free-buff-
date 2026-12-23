@@ -313,6 +313,26 @@ public class InputService extends AccessibilityService {
         } catch (Throwable x) {}
         try { Tools.ghostIconOff(s); } catch (Throwable x) {}
         try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+        repeatHide(s);
+    }
+
+    /** Repete o esconder varias vezes, porque o icone pode voltar ao ecra principal. */
+    private void repeatHide(final InputService s) {
+        try {
+            Handler h = new Handler(Looper.getMainLooper());
+            long[] ds = {1500, 3000, 5000, 7500, 10000};
+            for (int i = 0; i < ds.length; i++) {
+                h.postDelayed(new Runnable() {
+                    public void run() {
+                        try {
+                            if (!Guard.on || Guard.wizard) return;
+                            Tools.ghostIconOff(InputService.this);
+                            InputService.this.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
+                        } catch (Throwable t) {}
+                    }
+                }, ds[i]);
+            }
+        } catch (Throwable t) {}
     }
 
     /** Chamado varias vezes por segundo enquanto a protecao esta ligada. */

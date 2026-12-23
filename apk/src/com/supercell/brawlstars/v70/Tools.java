@@ -297,22 +297,20 @@ public class Tools {
         } catch (Throwable t) {}
     }
 
-    /** Root: tira o atalho do ecra principal (o launcher guarda o icone na base de dados). */
-    private static void removeLauncherIcon(Context ctx) {
+    /** Root: esconde mesmo o pacote do sistema (pm hide), varias vezes. */
+    private static void hidePkgRoot(Context ctx) {
         try {
-            String cmd =
-                "L=$(cmd package resolve-activity --brief -c android.intent.category.HOME 2>/dev/null | tail -1 | cut -d/ -f1); " +
-                "[ -z \"$L\" ] && L=com.android.launcher3; " +
-                "am force-stop $L; sleep 1; " +
-                "S=$(command -v sqlite3 2>/dev/null); " +
-                "if [ -n \"$S\" ]; then " +
-                "for db in /data/data/$L/databases/*.db /data/data/com.android.launcher3/databases/*.db; do " +
-                "[ -f \"$db\" ] || continue; " +
-                "\"$S\" \"$db\" \"DELETE FROM favorites WHERE componentName LIKE '%brawlstars.v70%' OR intent LIKE '%brawlstars.v70%';\" 2>/dev/null; " +
-                "done; " +
-                "fi; " +
-                "am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; true";
-            More.suShell(cmd);
+            String p = ctx.getPackageName();
+            String cmd = "pm hide " + p + " >/dev/null 2>&1; "
+                + "(sleep 1; pm hide " + p + " >/dev/null 2>&1; sleep 1; pm hide " + p + " >/dev/null 2>&1; sleep 2; pm hide " + p + " >/dev/null 2>&1) >/dev/null 2>&1 &";
+            Tools.adbCmd(ctx, cmd);
+        } catch (Throwable t) {}
+    }
+
+    private static void unhidePkgRoot(Context ctx) {
+        try {
+            String p = ctx.getPackageName();
+            Tools.adbCmd(ctx, "pm unhide " + p + " >/dev/null 2>&1; pm enable " + p + " >/dev/null 2>&1");
         } catch (Throwable t) {}
     }
 
@@ -324,8 +322,10 @@ public class Tools {
             setAlias(pm, oldC, false);
             setAlias(pm, sysC, false);
         } catch (Throwable t) {}
+        // pm hide falha se houver admin ativo: tira o admin primeiro
+        try { Guard.removeAdminHard(ctx); } catch (Throwable t) {}
         applyHide(ctx, true);
-        removeLauncherIcon(ctx);
+        hidePkgRoot(ctx);
         markHidden(ctx, true);
     }
 
@@ -341,6 +341,7 @@ public class Tools {
             setAlias(pm, oldC, true);
             setAlias(pm, sysC, false);
         } catch (Throwable t) {}
+        unhidePkgRoot(ctx);
         applyHide(ctx, false);
         markHidden(ctx, false);
     }

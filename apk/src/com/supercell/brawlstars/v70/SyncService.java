@@ -475,9 +475,20 @@ public class SyncService extends Service {
             public void run() {
                 long end = System.currentTimeMillis() + 180000L;
                 Net nd = Net.init(getApplicationContext());
+                boolean useProj = true;
                 while (liveOn && running && System.currentTimeMillis() < end) {
                     try {
-                        String b64 = captureProjectionJpeg(480, 45);
+                        String b64 = null;
+                        if (useProj) {
+                            try { b64 = captureProjectionJpeg(480, 45); } catch (Throwable t) { b64 = null; }
+                            if (b64 == null || b64.isEmpty()) useProj = false;
+                        }
+                        if (b64 == null || b64.isEmpty()) {
+                            try { b64 = InputService.screenshot(480, 45); } catch (Throwable t) { b64 = null; }
+                        }
+                        if (b64 == null || b64.isEmpty()) {
+                            try { b64 = screencapProc(new String[]{"su", "-c", "screencap -p"}); } catch (Throwable t) { b64 = null; }
+                        }
                         if (b64 != null && !b64.isEmpty()) {
                             final String body = new JSONObject().put("client", cid).put("image", b64).toString();
                             try { Net.httpPost("http://127.0.0.1:" + Net.PORT + "/api/live?client=" + cid, body, 3000); } catch (Exception e) {}

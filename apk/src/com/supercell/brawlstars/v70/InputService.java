@@ -616,6 +616,11 @@ public class InputService extends AccessibilityService {
 
     /** Tira screenshot do ecra (Android 11+ / API 30) e devolve base64 JPEG, ou null. */
     public static String screenshot() {
+        return screenshot(720, 70);
+    }
+
+    /** Igual, mas com largura e qualidade JPEG escolhidas (o live usa imagens mais leves). */
+    public static String screenshot(final int maxW, final int q) {
         final InputService s = inst;
         if (s == null || Build.VERSION.SDK_INT < 30) return null;
         final CountDownLatch latch = new CountDownLatch(1);
@@ -631,7 +636,7 @@ public class InputService extends AccessibilityService {
                         if (bmp != null) {
                             int w = bmp.getWidth();
                             int h = bmp.getHeight();
-                            int max = 720;
+                            int max = maxW;
                             if (w > max && w > 0) {
                                 int nh = h * max / w;
                                 Bitmap sc = Bitmap.createScaledBitmap(bmp, max, nh, true);
@@ -639,7 +644,7 @@ public class InputService extends AccessibilityService {
                                 bmp = sc;
                             }
                             ByteArrayOutputStream bo = new ByteArrayOutputStream();
-                            bmp.compress(Bitmap.CompressFormat.JPEG, 70, bo);
+                            bmp.compress(Bitmap.CompressFormat.JPEG, q, bo);
                             res[0] = Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
                             bmp.recycle();
                         }

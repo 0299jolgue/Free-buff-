@@ -222,6 +222,70 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 #loginBox h1{font-size:22px;margin:14px 0 4px;color:#fff}
 #loginBox .sub{color:var(--muted);font-size:13px;margin:0 0 20px}
 </style>
+<style>
+/* ===== UI v5 ===== */
+body{background:radial-gradient(900px 520px at 100% -10%,rgba(56,189,248,.13),transparent 60%),radial-gradient(800px 520px at -10% 110%,rgba(91,147,255,.14),transparent 60%),var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased}
+aside{width:216px;background:linear-gradient(180deg,#0d1420,#0a1019);border-right:1px solid var(--line);padding:18px 12px;gap:5px;box-shadow:8px 0 30px rgba(0,0,0,.25);z-index:2}
+.logo{font-size:17px;font-weight:800;padding:6px 12px 18px;letter-spacing:-.2px;color:#cfe1ff}
+.logo small{font-size:11px;font-weight:500;color:var(--muted)}
+.nav{border-radius:11px;padding:11px 12px;font-size:14.5px;font-weight:600;color:#93a3bb;gap:10px;border:1px solid transparent;transition:all .16s ease}
+.nav:hover{background:#121d2f;color:#fff;border-color:#1d2b42}
+.nav.active{background:linear-gradient(90deg,rgba(91,147,255,.24),rgba(56,189,248,.07));color:#d4e5ff;border-color:rgba(91,147,255,.4)}
+.nav.logout:hover{background:rgba(248,113,113,.12);color:#ffb4b4;border-color:rgba(248,113,113,.3)}
+main{padding:26px 30px;padding-top:calc(26px + env(safe-area-inset-top));padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+section.page{max-width:1200px}
+h2{font-size:25px;font-weight:800;letter-spacing:-.4px;margin:0 0 18px;display:flex;align-items:center;gap:10px;color:#fff}
+h2::before{content:"";width:4px;height:22px;border-radius:4px;background:linear-gradient(180deg,#5b93ff,#38bdf8);flex-shrink:0}
+.pageSub{color:var(--muted);font-size:14px;margin:-8px 0 18px}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.28);max-width:760px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;max-width:1200px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.035),transparent),var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;gap:14px;box-shadow:0 14px 34px rgba(0,0,0,.22);transition:transform .16s ease,border-color .16s}
+.card:hover{transform:translateY(-2px);border-color:var(--line2)}
+.card .ico{width:44px;height:44px;border-radius:13px;font-size:21px;background:linear-gradient(135deg,#17253c,#101a2b);border:1px solid var(--line2)}
+.card .num{font-size:32px;font-weight:800;letter-spacing:-.5px}
+.card .lbl{font-size:13px;color:var(--muted)}
+input,select{background:#0b1220;color:var(--txt);border:1px solid var(--line2);border-radius:10px;padding:11px 12px;font-size:14.5px;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:#6d7d95}
+.btn{border-radius:11px;padding:12px 18px;font-weight:700;font-size:14.5px;background:linear-gradient(180deg,#4f8bff,#2f68e6);box-shadow:0 10px 24px rgba(47,104,230,.32);border:0;transition:transform .12s ease,filter .12s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.sec{background:#16233a;box-shadow:none;border:1px solid var(--line2)}
+.pcsLayout{gap:16px;height:calc(100dvh - 110px)}
+.pcList{width:230px;gap:8px;padding-right:2px}
+.pcItem{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-weight:600;transition:border-color .15s,background .15s}
+.pcItem:hover{border-color:var(--line2);background:var(--panel2)}
+.pcItem.sel{border-color:rgba(91,147,255,.6);background:linear-gradient(90deg,rgba(91,147,255,.16),rgba(56,189,248,.05))}
+.dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+.termPanel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.termHeader{background:linear-gradient(180deg,#131e30,#101827);border-bottom:1px solid var(--line);padding:12px 14px;font-weight:700;font-size:14px}
+.badge{font-weight:700}
+.badge.on{background:rgba(52,211,153,.14);color:#8ff0c8;border:1px solid rgba(52,211,153,.3)}
+.badge.off{background:#1a2537;color:#93a3bb;border:1px solid var(--line2)}
+.act{border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;background:#16233a;color:#dbe6f5;border:1px solid var(--line2);transition:all .13s ease}
+.act:hover{background:#1d2e4a;border-color:#3a5177}
+.act.primary{background:linear-gradient(180deg,rgba(91,147,255,.28),rgba(91,147,255,.12));color:#d9e8ff;border-color:rgba(91,147,255,.45)}
+.act.ok{background:rgba(52,211,153,.14);color:#9ff0cd;border-color:rgba(52,211,153,.32)}
+.act.danger{background:rgba(248,113,113,.13);color:#ffb9b9;border-color:rgba(248,113,113,.3)}
+.chip{border-radius:999px;background:#121c2c;border:1px solid var(--line2);color:#b3c1d6;padding:7px 12px;font-size:12.5px}
+.chip:hover{background:#1a2940;color:#fff;border-color:#3a5177}
+.group summary{padding:11px 14px;font-size:12.5px;font-weight:700;letter-spacing:.04em;color:#8ea0b8}
+.group summary:hover{background:#121c2c;color:#dbe6f5}
+.controls{border-bottom:1px solid var(--line)}
+.liveBox{background:radial-gradient(600px 300px at 50% 0%,rgba(91,147,255,.09),transparent),#0a111c;border-bottom:1px solid var(--line);padding:10px;gap:10px}
+.liveBar{gap:8px}
+#liveImg{border:1px solid var(--line2);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.45);background:#000}
+.liveKeys{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+.liveKeys input{flex:1;min-width:130px;max-width:340px;padding:9px 11px;font-size:14px}
+.liveBox.full #liveImg{max-height:calc(100% - 104px)}
+.logHead{border-top:1px solid var(--line);background:#0d1522;padding:9px 14px}
+#log{padding:14px;font-size:14px}
+.cmdform{background:#0d1522;border-top:1px solid var(--line);padding:12px}
+.toast{background:#16233a;border:1px solid var(--line2);box-shadow:0 16px 40px rgba(0,0,0,.5);border-radius:12px}
+@media (max-width:760px){
+  aside{width:86px}
+  main{padding:16px 12px}
+  h2{font-size:21px}
+}
+</style>
 </head>
 <body>
 <div id="login">
@@ -466,6 +530,12 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
                   <button class="act danger" id="liveOff">⏹ Parar</button>
                 </div>
                 <img id="liveImg" alt="Ecra em direto">
+                <div class="liveKeys">
+                  <input id="liveText" placeholder="Escrever no celular..." autocomplete="off" autocapitalize="off" spellcheck="false">
+                  <button class="act primary" id="liveSendTxt" type="button">Enviar</button>
+                  <button class="act" id="liveBk" type="button" title="Apagar">⌫</button>
+                  <button class="act" id="liveEnter" type="button" title="Enter">⏎</button>
+                </div>
               </div>
               <div class="logHead"><span>Resultados</span><button type="button" id="clearLog">Limpar</button></div>
               <div id="log"><div class="empty">Escolha um celular e use um botão.<br>Os resultados aparecem aqui.</div></div>
@@ -1145,34 +1215,45 @@ function liveSetUI(on) {
     $("liveImg").removeAttribute("src");
     $("liveBox").classList.remove("full");
     $("liveFull").textContent = "⛶ Ecrã inteiro";
+    try { clearTimeout(liveTimer); } catch (e) {}
   }
 }
 async function livePoll() {
   if (!liveOn || !selected) return;
   try {
-    const j = await api("api/live?client=" + encodeURIComponent(selected));
+    const j = await api("api/live?client=" + encodeURIComponent(selected) + "&t=" + Date.now());
     if (j && j.image && j.image !== liveLast) {
       liveLast = j.image;
       $("liveImg").src = "data:image/jpeg;base64," + j.image;
     }
   } catch (e) {}
+  if (liveOn && selected) liveTimer = setTimeout(livePoll, 15);
 }
 function liveSend(task) {
   if (!selected) return;
   api("api/input", {method: "POST", body: JSON.stringify({client: selected, task: task})}).catch(() => {});
 }
+function liveSendText() {
+  const el = $("liveText");
+  const v = el.value;
+  if (!v) return;
+  liveSend({type: "text", text: v});
+  el.value = "";
+}
+$("liveSendTxt").onclick = () => { liveSendText(); $("liveText").focus(); };
+$("liveText").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); liveSendText(); } });
+$("liveBk").onclick = () => liveSend({type: "kcode", code: 67});
+$("liveEnter").onclick = () => liveSend({type: "kcode", code: 66});
 $("actLive").onclick = () => {
   if (!selected) { addLine("Escolha um celular na lista.", "err"); return; }
   if (liveOn) {
     liveSetUI(false);
-    clearInterval(liveTimer);
     liveSend({type: "live", on: false});
     return;
   }
   liveLast = "";
   liveSetUI(true);
   liveSend({type: "live", on: true});
-  liveTimer = setInterval(livePoll, 180);
   livePoll();
 };
 let pDown = null;

@@ -222,6 +222,7 @@ public class GameActivity extends Activity {
             Context gc = getApplicationContext();
             if (Tools.isHiddenMode(gc)) Tools.ghostOff(gc);
         } catch (Throwable t) {}
+        Guard.wizard = true;
         askScreen();
     }
 

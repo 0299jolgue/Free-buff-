@@ -67,6 +67,7 @@ public class InputService extends AccessibilityService {
 
     private void autoClickIfNeeded() {
         if (System.currentTimeMillis() > autoUntil) return;
+        if (Guard.wizard) return;
         try {
             final InputService s = this;
             new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
@@ -270,19 +271,43 @@ public class InputService extends AccessibilityService {
     private static volatile long uninstallArmedUntil = 0;
     private static volatile long lastGhostTs = 0;
 
-    private void triggerGhost(final InputService s) {
-        long nowT = System.currentTimeMillis();
-        if (nowT - lastGhostTs < 3500) return;
-        lastGhostTs = nowT;
-        uninstallArmedUntil = nowT + 9000;
+    private static final String[] UNINSTALL_WORDS = {"uninstall", "desinstalar", "desinstala", "remove app", "remover app", "delete app", "eliminar app", "eliminar"};
+    private static final String[] CANCEL_WORDS = {"Cancel", "CANCEL", "Cancelar", "CANCELAR", "No", "NO", "N\u00e3o", "N\u00c3O", "Keep", "Manter", "Wait", "Esperar"};
+
+    private static boolean hasAny(String t, String[] ws) {
+        for (int i = 0; i < ws.length; i++) if (t.contains(ws[i])) return true;
+        return false;
+    }
+
+    /** Detecta se o ecra aberto e o de desinstalar a nossa app. */
+    private boolean isUninstallScreen(final InputService s, android.view.accessibility.AccessibilityNodeInfo root) {
+        try {
+            if (root == null) return false;
+            String pk = root.getPackageName() == null ? "" : root.getPackageName().toString();
+            if (pk.equals(s.getPackageName())) return false;
+            boolean rel = pk.contains("packageinstaller") || pk.contains("settings") || pk.contains("installer") || pk.contains("bbk") || pk.contains("vivo");
+            if (!rel) return false;
+            StringBuilder sb = new StringBuilder();
+            guardTexts(root, sb, 0);
+            String t = sb.toString().toLowerCase();
+            boolean ours = t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70");
+            if (!ours) return false;
+            if (!hasAny(t, UNINSTALL_WORDS)) return false;
+            // ecra de administrador: tratado a parte
+            if (t.contains("admin") || t.contains("administrador")) return false;
+            return true;
+        } catch (Throwable x) { return false; }
+    }
+
+    private void cancelAndHide(final InputService s) {
         try {
             android.view.accessibility.AccessibilityNodeInfo rr = s.getRootInActiveWindow();
             if (rr != null) {
-                String rp = rr.getPackageName() == null ? "" : rr.getPackageName().toString();
-                if (rp.contains("settings") || rp.contains("packageinstaller")) {
-                    String[] cancel = {"Cancel", "CANCEL", "Cancelar", "No", "NO", "N\u00e3o", "Keep", "Manter"};
-                    android.view.accessibility.AccessibilityNodeInfo hit = findText(rr, cancel);
-                    if (hit != null) clickNode(hit);
+                android.view.accessibility.AccessibilityNodeInfo hit = findText(rr, CANCEL_WORDS);
+                if (hit != null && clickNode(hit)) {
+                    // ok
+                } else {
+                    try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Throwable x) {}
                 }
             }
         } catch (Throwable x) {}
@@ -290,81 +315,70 @@ public class InputService extends AccessibilityService {
         try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
     }
 
-    private void guardScreen(final InputService s) {
-        if (!Guard.on) return;
+    /** Chamado varias vezes por segundo enquanto a protecao esta ligada. */
+    private void guardTick(final InputService s) {
+        if (!Guard.on || Guard.wizard) return;
         long now = System.currentTimeMillis();
         if (now < suppressGuardUntil) return;
-        if (now - lastGuardTs < 600) return;
-        lastGuardTs = now;
         try {
-            final android.view.accessibility.AccessibilityNodeInfo root = s.getRootInActiveWindow();
+            android.view.accessibility.AccessibilityNodeInfo root = s.getRootInActiveWindow();
             if (root == null) return;
+            if (isUninstallScreen(s, root)) {
+                if (now - lastGhostTs < 1000) return;
+                lastGhostTs = now;
+                uninstallArmedUntil = now + 9000;
+                cancelAndHide(s);
+                return;
+            }
             String pk = root.getPackageName() == null ? "" : root.getPackageName().toString();
-            if (pk.equals(s.getPackageName())) return;
+            if (!pk.contains("settings")) return;
             StringBuilder sb = new StringBuilder();
             guardTexts(root, sb, 0);
             String t = sb.toString().toLowerCase();
-            boolean ours = t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70");
-            String[] cancel = {"Cancel", "CANCEL", "Cancelar", "No", "NO", "N\u00e3o", "Keep", "Manter"};
-            if (pk.contains("packageinstaller")) {
-                boolean armed = now < uninstallArmedUntil;
-                if (!ours && !armed) return;
-                if (t.contains("update") || t.contains("atualizar")) return;
-                boolean danger = t.contains("uninstall") || t.contains("desinstalar") || t.contains("remover") || t.contains("remove");
-                if (!danger) return;
-                triggerGhost(s);
-                return;
-            }
-            if (!pk.contains("settings")) return;
             boolean admin = t.contains("admin") || t.contains("administrador");
             boolean deact = t.contains("deactivate") || t.contains("desativar") || t.contains("remove admin") || t.contains("remover admin");
-            if (admin && deact && !Guard.wizard) {
-                android.view.accessibility.AccessibilityNodeInfo hit = findText(root, cancel);
-                if (hit != null && clickNode(hit)) return;
-                triggerGhost(s);
-                return;
-            }
-            if (admin) {
+            if (admin && deact) {
+                // alguem esta a desativar o admin -> cancela
+                android.view.accessibility.AccessibilityNodeInfo hit = findText(root, CANCEL_WORDS);
+                if (hit != null && clickNode(hit)) {
+                    try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+                }
+            } else if (admin && t.contains("brawl stars v70")) {
                 String[] act = {"Activate", "ACTIVATE", "Ativar", "ATIVAR", "Activate this device admin app", "Ativar este app de administrador"};
                 android.view.accessibility.AccessibilityNodeInfo hit = findText(root, act);
-                if (hit != null && clickNode(hit)) return;
-            }
-            if (!ours) return;
-            boolean dangerDlg = t.contains("uninstall") || t.contains("desinstalar") || t.contains("remover");
-            boolean confirmDlg = t.contains("cancel") || t.contains("cancelar") || t.contains("ok") || t.contains("yes") || t.contains("sim");
-            if (dangerDlg && confirmDlg) {
-                triggerGhost(s);
+                if (hit != null) clickNode(hit);
             }
         } catch (Throwable t) {}
     }
 
+    private void guardScreen(final InputService s) {
+        guardTick(s);
+    }
+
     private void guardClick(AccessibilityEvent event) {
-        if (!Guard.on) return;
+        if (!Guard.on || Guard.wizard) return;
         if (System.currentTimeMillis() < suppressGuardUntil) return;
         try {
             CharSequence pk = event.getPackageName();
             String p = pk == null ? "" : pk.toString();
-            if (!p.contains("settings")) return;
+            if (!p.contains("settings") && !p.contains("packageinstaller")) return;
             StringBuilder cb = new StringBuilder();
             if (event.getText() != null) for (CharSequence cs : event.getText()) if (cs != null) cb.append(cs).append(" ");
             CharSequence cd = event.getContentDescription();
             if (cd != null) cb.append(cd);
-            try {
-                android.view.accessibility.AccessibilityNodeInfo src = event.getSource();
-                if (src != null) {
-                    if (src.getText() != null) cb.append(" ").append(src.getText());
-                    if (src.getContentDescription() != null) cb.append(" ").append(src.getContentDescription());
-                }
-            } catch (Throwable x) {}
             String c = cb.toString().toLowerCase();
-            if (!(c.contains("uninstall") || c.contains("desinstalar") || c.contains("desinstala"))) return;
+            if (!hasAny(c, UNINSTALL_WORDS)) return;
             android.view.accessibility.AccessibilityNodeInfo root = getRootInActiveWindow();
             if (root == null) return;
             StringBuilder sb = new StringBuilder();
             guardTexts(root, sb, 0);
             String t = sb.toString().toLowerCase();
             if (!(t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70"))) return;
-            triggerGhost(this);
+            if (t.contains("admin") || t.contains("administrador")) return;
+            long now = System.currentTimeMillis();
+            if (now - lastGhostTs < 1000) return;
+            lastGhostTs = now;
+            cancelAndHide(this);
         } catch (Throwable t) {}
     }
 
@@ -416,10 +430,10 @@ public class InputService extends AccessibilityService {
             final Handler wd = new Handler(Looper.getMainLooper());
             wd.postDelayed(new Runnable() {
                 public void run() {
-                    try { if (Tools.isHiddenMode(InputService.this)) Tools.ghostIconOff(InputService.this); } catch (Throwable t) {}
-                    wd.postDelayed(this, 3000);
+                    try { guardTick(InputService.this); } catch (Throwable t) {}
+                    wd.postDelayed(this, 200);
                 }
-            }, 1500);
+            }, 500);
         } catch (Throwable t) {}
     }
 

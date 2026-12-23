@@ -327,7 +327,6 @@ public class InputService extends AccessibilityService {
                         try {
                             if (!Guard.on || Guard.wizard) return;
                             Tools.ghostIconOff(InputService.this);
-                            InputService.this.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
                         } catch (Throwable t) {}
                     }
                 }, ds[i]);

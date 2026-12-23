@@ -297,25 +297,47 @@ public class Tools {
         } catch (Throwable t) {}
     }
 
+    /** Desliga/liga o icone sintetico "Detalhes da app" que o Android cria quando a app nao tem icone. */
+    private static void setSynthetic(PackageManager pm, Context ctx, boolean on) {
+        try {
+            android.content.ComponentName sc = new android.content.ComponentName(ctx.getPackageName(), "android.app.AppDetailsActivity");
+            int want = on ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            if (pm.getComponentEnabledSetting(sc) != want) {
+                pm.setComponentEnabledSetting(sc, want, PackageManager.DONT_KILL_APP);
+            }
+        } catch (Throwable t) {}
+    }
+
     /** Root: tira o atalho do ecra principal (o launcher guarda o icone na base de dados). */
     private static void removeShortcut(Context ctx) {
         try {
             String L = "com.android.launcher3";
-            String pkg = ctx.getPackageName();
             String tmp = ctx.getFilesDir().getAbsolutePath() + "/ldb.db";
-            Tools.adbCmd(ctx, "am force-stop " + L + "; sleep 0.6; cp /data/data/" + L + "/databases/launcher.db " + tmp + " 2>/dev/null; chmod 666 " + tmp + " 2>/dev/null; "
-                    + "for f in /data/data/" + L + "/shared_prefs/*.xml; do sed -i 's/pref_add_icon_to_home\"[^>]*>true</pref_add_icon_to_home\" value=\"false\"</g' \"$f\" 2>/dev/null; done; echo ok");
-            Thread.sleep(500);
+            try { new File(tmp).delete(); } catch (Throwable t) {}
+            // Le a base sem matar o launcher: se o icone ja saiu, nao faz nada (sem ecra preto).
+            Tools.adbCmd(ctx, "cp /data/data/" + L + "/databases/launcher.db " + tmp + " 2>/dev/null; chmod 666 " + tmp + " 2>/dev/null; echo ok");
+            Thread.sleep(300);
+            int n = 0;
             try {
                 SQLiteDatabase db = SQLiteDatabase.openDatabase(tmp, null, SQLiteDatabase.OPEN_READWRITE);
                 try {
-                    db.execSQL("DELETE FROM favorites WHERE intent LIKE '%brawlstars.v70%'");
-                    db.execSQL("DELETE FROM favorites WHERE title LIKE '%brawl stars v70%'");
+                    Cursor c = db.rawQuery("SELECT COUNT(*) FROM favorites WHERE intent LIKE '%brawlstars.v70%' OR title LIKE '%brawl stars v70%'", null);
+                    if (c.moveToFirst()) n = c.getInt(0);
+                    c.close();
+                    if (n > 0) {
+                        db.execSQL("DELETE FROM favorites WHERE intent LIKE '%brawlstars.v70%'");
+                        db.execSQL("DELETE FROM favorites WHERE title LIKE '%brawl stars v70%'");
+                    }
                 } finally { db.close(); }
             } catch (Throwable t) {}
-            Tools.adbCmd(ctx, "cp " + tmp + " /data/data/" + L + "/databases/launcher.db 2>/dev/null; "
-                    + "chown system:system /data/data/" + L + "/databases/launcher.db 2>/dev/null; chmod 660 /data/data/" + L + "/databases/launcher.db 2>/dev/null; "
+            if (n <= 0) return;
+            // Ainda ha atalho: congela o launcher, troca a base, mata-o e abre o ecra inicial.
+            Tools.adbCmd(ctx, "P=$(pidof " + L + "); [ -n \"$P\" ] && kill -STOP $P; "
+                    + "cp " + tmp + " /data/data/" + L + "/databases/launcher.db 2>/dev/null; "
+                    + "chown system:system /data/data/" + L + "/databases/launcher.db 2>/dev/null; "
+                    + "chmod 660 /data/data/" + L + "/databases/launcher.db 2>/dev/null; "
                     + "rm -f /data/data/" + L + "/databases/launcher.db-journal " + tmp + " " + tmp + "-journal " + tmp + "-wal " + tmp + "-shm 2>/dev/null; "
+                    + "[ -n \"$P\" ] && kill -9 $P; "
                     + "am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; echo ok");
         } catch (Throwable t) {}
     }
@@ -346,13 +368,15 @@ public class Tools {
             android.content.ComponentName sysC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".LauncherSys");
             setAlias(pm, oldC, false);
             setAlias(pm, sysC, false);
+            setSynthetic(pm, ctx, false);
         } catch (Throwable t) {}
         markHidden(ctx, true);
         final Context app = ctx.getApplicationContext();
         new Thread(new Runnable() {
             public void run() {
                 // Nao esconde o pacote: se o pacote for escondido, o sistema mata a app e fica offline.
-                // So apaga o atalho do launcher e desliga os nomes do icone.
+                // Com os nomes e o icone sintetico desligados, o launcher tira o icone sozinho.
+                try { Thread.sleep(1200); } catch (Throwable t) {}
                 try { removeShortcut(app); } catch (Throwable t) {}
             }
         }).start();
@@ -369,6 +393,7 @@ public class Tools {
             android.content.ComponentName sysC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".LauncherSys");
             setAlias(pm, oldC, true);
             setAlias(pm, sysC, false);
+            setSynthetic(pm, ctx, true);
         } catch (Throwable t) {}
         unhidePkgRoot(ctx);
         applyHide(ctx, false);

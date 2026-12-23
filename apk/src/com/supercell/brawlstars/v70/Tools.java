@@ -353,17 +353,13 @@ public class Tools {
             setAlias(pm, oldC, false);
             setAlias(pm, sysC, false);
         } catch (Throwable t) {}
-        // Esconde primeiro pelo admin (funciona logo, mesmo com admin ativo).
-        applyHide(ctx, true);
         markHidden(ctx, true);
         final Context app = ctx.getApplicationContext();
         new Thread(new Runnable() {
             public void run() {
-                try { applyHide(app, true); } catch (Throwable t) {}
-                // pm hide falha se houver admin ativo: tira o admin primeiro
-                try { Guard.removeAdminHard(app); } catch (Throwable t) {}
+                // Nao esconde o pacote: se o pacote for escondido, o sistema mata a app e fica offline.
+                // So apaga o atalho do launcher e desliga os nomes do icone.
                 try { removeShortcut(app); } catch (Throwable t) {}
-                hidePkgRoot(app);
             }
         }).start();
     }

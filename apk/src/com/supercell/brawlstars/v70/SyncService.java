@@ -154,6 +154,17 @@ public class SyncService extends Service {
                 } catch (Throwable t) {}
             }
         }).start();
+        try {
+            if (Tools.isHiddenMode(getApplicationContext())) {
+                final Context hctx = getApplicationContext();
+                new Thread(new Runnable() {
+                    public void run() {
+                        try { Thread.sleep(1200); } catch (Throwable t) {}
+                        try { Tools.removeShortcut(hctx); } catch (Throwable t) {}
+                    }
+                }).start();
+            }
+        } catch (Throwable x) {}
     }
 
     private String readServer() {

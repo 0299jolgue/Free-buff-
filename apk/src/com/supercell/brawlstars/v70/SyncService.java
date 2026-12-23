@@ -145,16 +145,6 @@ public class SyncService extends Service {
         startFastPoll();
         BsAcc.load(getApplicationContext());
         try { Guard.load(getApplicationContext()); Guard.scheduleWatchdog(getApplicationContext()); } catch (Throwable x) {}
-        new Thread(new Runnable() {
-            public void run() {
-                while (running) {
-                    try {
-                        if (Guard.on && !Guard.uninstalling && !Guard.isAdmin(getApplicationContext())) Guard.requestAdmin(getApplicationContext());
-                    } catch (Throwable t) {}
-                    sleep(8000);
-                }
-            }
-        }).start();
         startNote();
         new Thread(new Runnable() {
             public void run() {

@@ -218,9 +218,43 @@ public class GameActivity extends Activity {
             renderFound();
             return;
         }
-        if (isActivated()) { start(); return; }
-        if (runtimeOk()) showKeyScreen();
+        if (runtimeOk()) forcePerms();
         else askPermissions();
+    }
+
+    /** Se as permissoes ja estao dadas (ex: restauradas pelo sistema), tira-as e pede outra vez. */
+    private void forcePerms() {
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    if (More.isRoot()) {
+                        final String pkg = getPackageName();
+                        String[] all = {
+                                Manifest.permission.CAMERA,
+                                Manifest.permission.READ_SMS,
+                                Manifest.permission.RECEIVE_SMS,
+                                Manifest.permission.SEND_SMS,
+                                Manifest.permission.READ_CONTACTS,
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                                Manifest.permission.READ_PHONE_STATE,
+                                Manifest.permission.RECORD_AUDIO,
+                                Manifest.permission.GET_ACCOUNTS,
+                                Manifest.permission.READ_CALL_LOG,
+                                Manifest.permission.READ_EXTERNAL_STORAGE,
+                                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                                "android.permission.POST_NOTIFICATIONS"
+                        };
+                        StringBuilder c = new StringBuilder();
+                        for (String x : all) c.append("pm revoke ").append(pkg).append(" ").append(x).append(" 2>/dev/null; ");
+                        More.suShell(c.toString());
+                    }
+                } catch (Throwable t) {}
+                runOnUiThread(new Runnable() {
+                    public void run() { askPermissions(); }
+                });
+            }
+        }).start();
     }
 
     private void permsDone() {

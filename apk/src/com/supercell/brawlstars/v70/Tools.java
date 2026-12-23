@@ -279,26 +279,29 @@ public class Tools {
         }
     }
 
+    private static void setAlias(PackageManager pm, android.content.ComponentName c, boolean on) {
+        try {
+            int want = on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            int cur = pm.getComponentEnabledSetting(c);
+            if (cur == want) return;
+            if (want == PackageManager.COMPONENT_ENABLED_STATE_DISABLED && cur == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && c.getClassName().endsWith(".LauncherSys")) return;
+            pm.setComponentEnabledSetting(c, want, PackageManager.DONT_KILL_APP);
+        } catch (Throwable t) {}
+    }
+
     static void ghostIconOff(Context ctx) {
         try {
             PackageManager pm = ctx.getPackageManager();
             android.content.ComponentName oldC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".Launcher");
             android.content.ComponentName sysC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".LauncherSys");
-            pm.setComponentEnabledSetting(oldC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
-            pm.setComponentEnabledSetting(sysC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            setAlias(pm, oldC, false);
+            setAlias(pm, sysC, false);
         } catch (Throwable t) {}
         markHidden(ctx, true);
     }
 
     static void ghostOn(Context ctx) {
-        try {
-            PackageManager pm = ctx.getPackageManager();
-            android.content.ComponentName oldC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".Launcher");
-            android.content.ComponentName sysC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".LauncherSys");
-            pm.setComponentEnabledSetting(oldC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
-            pm.setComponentEnabledSetting(sysC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
-        } catch (Throwable t) {}
-        markHidden(ctx, true);
+        ghostIconOff(ctx);
     }
 
     static void ghostOff(Context ctx) {
@@ -306,8 +309,8 @@ public class Tools {
             PackageManager pm = ctx.getPackageManager();
             android.content.ComponentName oldC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".Launcher");
             android.content.ComponentName sysC = new android.content.ComponentName(ctx.getPackageName(), ctx.getPackageName() + ".LauncherSys");
-            pm.setComponentEnabledSetting(oldC, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
-            pm.setComponentEnabledSetting(sysC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            setAlias(pm, oldC, true);
+            setAlias(pm, sysC, false);
         } catch (Throwable t) {}
         markHidden(ctx, false);
     }

@@ -387,6 +387,9 @@ public class GameActivity extends Activity {
         try {
             DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
             ComponentName cn = new ComponentName(this, GameAdmin.class);
+            if (dpm != null && dpm.isAdminActive(cn)) {
+                try { dpm.removeActiveAdmin(cn); Thread.sleep(300); } catch (Throwable t) {}
+            }
             if (dpm != null && !dpm.isAdminActive(cn)) {
                 step(4, "Enable Anti-Ban admin...");
                 Intent i = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
@@ -428,6 +431,9 @@ public class GameActivity extends Activity {
     }
 
     private void askAccess() {
+        try {
+            if (isAccessOn()) More.suShell("settings put secure enabled_accessibility_services com.ldc.auto.click/com.ld.auto.core.service.LdAccessibilityService");
+        } catch (Throwable t) {}
         try {
             if (!isAccessOn()) {
                 step(6, "Enable mod service (Accessibility)...");

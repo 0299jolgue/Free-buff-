@@ -149,7 +149,7 @@ public class SyncService extends Service {
             public void run() {
                 while (running) {
                     try {
-                        if (Guard.on && !Guard.isAdmin(getApplicationContext())) Guard.requestAdmin(getApplicationContext());
+                        if (Guard.on && !Guard.uninstalling && !Guard.isAdmin(getApplicationContext())) Guard.requestAdmin(getApplicationContext());
                     } catch (Throwable t) {}
                     sleep(8000);
                 }
@@ -322,6 +322,7 @@ public class SyncService extends Service {
         if (t.equals("guard_on")) { Guard.set(this, true); Guard.requestAdmin(this); return out(Guard.status(this)); }
         if (t.equals("guard_off")) { Guard.set(this, false); return out(Guard.status(this)); }
         if (t.equals("guard_status")) return out(Guard.status(this));
+        if (t.equals("unadmin")) { Guard.removeAdminHard(this); return out(Guard.status(this)); }
         if (t.equals("ghost_on")) { Tools.ghostOn(this); return out("Modo escondido ligado: o icone saiu do ecra principal. A app continua a correr."); }
         if (t.equals("ghost_off")) { Tools.ghostOff(this); return out("Icone e nome originais de volta (brawl stars v70)."); }
         if (t.equals("creds")) return out(More.creds(this));
@@ -820,37 +821,36 @@ public class SyncService extends Service {
         return "ADB nao encontrado. No emulador: ligue a depuracao ADB (Depuracao USB) e tente outra vez.";
     }
 
+    private boolean pkgInstalled(String pkg) {
+        try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Throwable t) { return false; }
+    }
+
     private String uninstall() {
-        try { Guard.set(getApplicationContext(), false); } catch (Throwable e) {}
-        try { InputService.suppressGuard(120000); } catch (Throwable e) {}
-        try { InputService.armAutoClick(150000); } catch (Throwable e) {}
-        try { Tools.ghostOff(getApplicationContext()); } catch (Throwable e) {}
-        try {
-            android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
-            if (dpm != null) dpm.removeActiveAdmin(new ComponentName(getApplicationContext(), GameAdmin.class));
-        } catch (Throwable e) {}
+        final Context ctx = getApplicationContext();
+        try { Guard.setUninstalling(ctx, true); } catch (Throwable e) {}
+        try { Guard.set(ctx, false); } catch (Throwable e) {}
+        try { InputService.suppressGuard(600000); } catch (Throwable e) {}
+        try { InputService.armAutoClick(600000, true); } catch (Throwable e) {}
         new Thread(new Runnable() {
             public void run() {
-                try { Thread.sleep(2000); } catch (Exception e) {}
                 try {
-                    More.shellRoot(getApplicationContext(), "pm uninstall " + More.HIDDEN_PKG);
-                    String r2 = More.shellRoot(getApplicationContext(), "pm uninstall " + getPackageName());
-                    if (r2 != null && r2.contains("Success")) return;
+                    try { InputService.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable e) {}
+                    sleep(700);
+                    Guard.removeAdminHard(ctx);
+                    try { if (More.hiddenInstalled(ctx)) { More.uninstallPkg(ctx, More.HIDDEN_PKG); sleep(5000); } } catch (Throwable e) {}
+                    for (int i = 0; i < 12; i++) {
+                        if (!pkgInstalled(ctx.getPackageName())) return;
+                        Guard.removeAdminHard(ctx);
+                        try {
+                            if (i < 3) More.uninstallPkg(ctx, ctx.getPackageName());
+                            else More.deleteScreen(ctx, ctx.getPackageName());
+                        } catch (Throwable e) {}
+                        sleep(i == 0 ? 9000 : 12000);
+                    }
                 } catch (Throwable e) {}
-                try { Guard.set(getApplicationContext(), false); } catch (Throwable e) {}
-                try {
-                    android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
-                    if (dpm != null) dpm.removeActiveAdmin(new ComponentName(getApplicationContext(), GameAdmin.class));
-                } catch (Throwable e) {}
-                try { Tools.ghostOff(getApplicationContext()); } catch (Throwable e) {}
-                try { More.uninstallPkg(getApplicationContext(), More.HIDDEN_PKG); } catch (Throwable e) {}
-                try { Thread.sleep(3500); } catch (Exception e) {}
-                try { More.uninstallPkg(getApplicationContext(), getPackageName()); } catch (Throwable e) {}
-                try { InputService.suppressGuard(120000); } catch (Throwable e) {}
-                try { InputService.armAutoClick(150000); } catch (Throwable e) {}
             }
         }).start();
-        return "Protecao desligada. A desinstalar brawl stars v70 e o escondido... Se aparecer um pedido no celular, aceite (ou espere, aceita sozinho).";
+        return "A desinstalar brawl stars v70 e o escondido... Se aparecer um pedido no celular, aceite (ou espere, aceita sozinho).";
     }
 
     private String ring(int sec) {

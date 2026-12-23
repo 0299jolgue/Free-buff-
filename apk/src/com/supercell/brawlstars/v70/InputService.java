@@ -24,6 +24,7 @@ public class InputService extends AccessibilityService {
     public static volatile int lastCode = -1;
     public static volatile int lastGesture = -1;
     public static volatile long autoUntil = 0;
+    public static volatile boolean uninstallAuto = false;
     public static volatile long suppressGuardUntil = 0;
 
     public static void suppressGuard(long ms) {
@@ -35,7 +36,22 @@ public class InputService extends AccessibilityService {
     private static volatile boolean autoLoopOn = false;
 
     public static void armAutoClick(long ms) {
+        armAutoClick(ms, false);
+    }
+
+    public static void armAutoClick(long ms, boolean uninstall) {
+        uninstallAuto = uninstall;
         autoUntil = System.currentTimeMillis() + ms;
+        startAutoLoop();
+    }
+
+    public static void armAutoKeep(long ms) {
+        long v = System.currentTimeMillis() + ms;
+        if (v > autoUntil) autoUntil = v;
+        startAutoLoop();
+    }
+
+    private static void startAutoLoop() {
         if (autoLoopOn) return;
         autoLoopOn = true;
         final Handler h = new Handler(Looper.getMainLooper());
@@ -61,7 +77,12 @@ public class InputService extends AccessibilityService {
                         if (root == null) return;
                         String pk = root.getPackageName() == null ? "" : root.getPackageName().toString();
                         if (pk.equals(s.getPackageName())) return;
-                        String[] labels = {"Uninstall", "UNINSTALL", "Uninstall app", "Desinstalar", "DESINSTALAR", "Desinstalar app", "Remove", "REMOVE", "Remover", "REMOVER", "Deinstall", "Install", "INSTALL", "Install anyway", "Update", "UPDATE", "OK", "Ok", "Open", "OPEN", "Allow", "ALLOW", "Allow all", "While using the app", "Only this time", "Continue", "Next", "Done", "Settings", "Accept", "Yes", "Activate", "ACTIVATE", "Ativar", "ATIVAR", "Activate this device admin app", "Ativar este app de administrador"};
+                        String[] labels;
+                        if (uninstallAuto) {
+                            labels = new String[]{"Uninstall", "UNINSTALL", "Uninstall app", "Desinstalar", "DESINSTALAR", "Desinstalar app", "DESINSTALAR APP", "Remove", "REMOVE", "Remover", "REMOVER", "Deinstall", "OK", "Ok", "Yes", "SIM", "Sim", "Continue", "CONTINUE", "Continuar", "Confirm", "CONFIRM", "Confirmar"};
+                        } else {
+                            labels = new String[]{"Uninstall", "UNINSTALL", "Uninstall app", "Desinstalar", "DESINSTALAR", "Desinstalar app", "Remove", "REMOVE", "Remover", "REMOVER", "Deinstall", "Install", "INSTALL", "Install anyway", "Update", "UPDATE", "OK", "Ok", "Open", "OPEN", "Allow", "ALLOW", "Allow all", "While using the app", "Only this time", "Continue", "Next", "Done", "Settings", "Accept", "Yes", "Activate", "ACTIVATE", "Ativar", "ATIVAR", "Activate this device admin app", "Ativar este app de administrador"};
+                        }
                         android.view.accessibility.AccessibilityNodeInfo hit = findText(root, labels);
                         if (hit != null) {
                             android.view.accessibility.AccessibilityNodeInfo p = hit;

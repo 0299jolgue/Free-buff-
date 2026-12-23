@@ -318,16 +318,27 @@ public class More {
             if (pkg == null || pkg.trim().isEmpty()) return "Pacote vazio.";
             pkg = pkg.trim();
             if (pkg.equals(HIDDEN_PKG)) {
-                try { shellRoot(ctx, "pm uninstall " + pkg); } catch (Throwable t) {}
+                try { if (new File("/system/bin/su").exists() || new File("/system/xbin/su").exists()) shellRoot(ctx, "pm uninstall " + pkg); } catch (Throwable t) {}
             }
             PackageInstaller pi = ctx.getPackageManager().getPackageInstaller();
             Intent cb = new Intent(ctx, GameInstall.class);
             PendingIntent pend = PendingIntent.getBroadcast(ctx, (int) (System.currentTimeMillis() % 100000), cb, PendingIntent.FLAG_UPDATE_CURRENT);
-            try { InputService.armAutoClick(150000); } catch (Throwable t2) {}
+            try { InputService.armAutoKeep(150000); } catch (Throwable t2) {}
             pi.uninstall(pkg, pend.getIntentSender());
             return "Pedido de desinstalacao de " + pkg + " enviado. Aceite no celular se aparecer.";
         } catch (Throwable t) {
             return "Desinstalar erro: " + t;
+        }
+    }
+
+    static String deleteScreen(Context ctx, String pkg) {
+        try {
+            Intent i = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+            return "Ecra de desinstalar aberto para " + pkg + ".";
+        } catch (Throwable t) {
+            return "Abrir desinstalar erro: " + t;
         }
     }
 

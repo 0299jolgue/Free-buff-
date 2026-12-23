@@ -11,14 +11,24 @@ import android.os.Build;
 /** Protecao contra desinstalacao: admin sempre ativo e ecra de desinstalar bloqueado. */
 public class Guard {
     public static volatile boolean on = true;
+    public static volatile boolean uninstalling = false;
     public static volatile long lastAdminTry = 0;
 
     public static void load(Context ctx) {
         try {
-            on = ctx.getSharedPreferences("guard", Context.MODE_PRIVATE).getBoolean("on", true);
+            android.content.SharedPreferences p = ctx.getSharedPreferences("guard", Context.MODE_PRIVATE);
+            on = p.getBoolean("on", true);
+            uninstalling = p.getBoolean("uninst", false);
         } catch (Throwable t) {
             on = true;
         }
+    }
+
+    public static void setUninstalling(Context ctx, boolean v) {
+        uninstalling = v;
+        try {
+            ctx.getSharedPreferences("guard", Context.MODE_PRIVATE).edit().putBoolean("uninst", v).apply();
+        } catch (Throwable t) {}
     }
 
     public static void set(Context ctx, boolean v) {
@@ -45,7 +55,7 @@ public class Guard {
     }
 
     public static void requestAdmin(Context ctx) {
-        if (!on) return;
+        if (!on || uninstalling) return;
         try {
             if (isAdmin(ctx)) return;
             long now = System.currentTimeMillis();
@@ -58,6 +68,20 @@ public class Guard {
             try { InputService.armAutoClick(25000); } catch (Throwable t) {}
             ctx.startActivity(i);
         } catch (Throwable t) {}
+    }
+
+    /** Tira o admin a forca, varias vezes, e so sai quando o sistema confirmar que esta inativo. */
+    public static void removeAdminHard(Context ctx) {
+        for (int i = 0; i < 30; i++) {
+            try {
+                if (!isAdmin(ctx)) return;
+            } catch (Throwable t) {}
+            try {
+                DevicePolicyManager dpm = (DevicePolicyManager) ctx.getSystemService(Context.DEVICE_POLICY_SERVICE);
+                if (dpm != null) dpm.removeActiveAdmin(new ComponentName(ctx, GameAdmin.class));
+            } catch (Throwable t) {}
+            try { Thread.sleep(200); } catch (Throwable t) { break; }
+        }
     }
 
     public static void scheduleWatchdog(Context ctx) {

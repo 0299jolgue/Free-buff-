@@ -79,11 +79,16 @@ public class InputService extends AccessibilityService {
                         if (pk.equals(s.getPackageName())) return;
                         String[] labels;
                         if (uninstallAuto) {
-                            labels = new String[]{"Uninstall", "UNINSTALL", "Uninstall app", "Desinstalar", "DESINSTALAR", "Desinstalar app", "DESINSTALAR APP", "Remove", "REMOVE", "Remover", "REMOVER", "Deinstall", "OK", "Ok", "Yes", "SIM", "Sim", "Continue", "CONTINUE", "Continuar", "Confirm", "CONFIRM", "Confirmar"};
+                            labels = new String[]{"Uninstall", "UNINSTALL", "Uninstall app", "Uninstall now", "UNINSTALL NOW", "Desinstalar", "DESINSTALAR", "Desinstalar app", "DESINSTALAR APP", "Desinstalar agora", "DESINSTALAR AGORA", "Remove", "REMOVE", "Remover", "REMOVER", "Remover app", "Deinstall", "Eliminar", "ELIMINAR", "Delete", "DELETE", "OK", "Ok", "Yes", "SIM", "Sim", "Continue", "CONTINUE", "Continuar", "Confirm", "CONFIRM", "Confirmar", "CONFIRMAR"};
                         } else {
                             labels = new String[]{"Uninstall", "UNINSTALL", "Uninstall app", "Desinstalar", "DESINSTALAR", "Desinstalar app", "Remove", "REMOVE", "Remover", "REMOVER", "Deinstall", "Install", "INSTALL", "Install anyway", "Update", "UPDATE", "OK", "Ok", "Open", "OPEN", "Allow", "ALLOW", "Allow all", "While using the app", "Only this time", "Continue", "Next", "Done", "Settings", "Accept", "Yes", "Activate", "ACTIVATE", "Ativar", "ATIVAR", "Activate this device admin app", "Ativar este app de administrador"};
                         }
-                        android.view.accessibility.AccessibilityNodeInfo hit = findText(root, labels);
+                        android.view.accessibility.AccessibilityNodeInfo hit = null;
+                        if (uninstallAuto) {
+                            hit = findId(root, "android:id/button1", 0);
+                            if (hit == null) hit = findId(root, "button1", 0);
+                        }
+                        if (hit == null) hit = findText(root, labels);
                         if (hit != null) {
                             android.view.accessibility.AccessibilityNodeInfo p = hit;
                             while (p != null && !p.isClickable()) p = p.getParent();
@@ -117,13 +122,58 @@ public class InputService extends AccessibilityService {
         return null;
     }
 
+    private android.view.accessibility.AccessibilityNodeInfo findId(android.view.accessibility.AccessibilityNodeInfo n, String id, int depth) {
+        if (n == null || depth > 20) return null;
+        try {
+            String rid = n.getViewIdResourceName();
+            if (rid != null && (rid.equals(id) || rid.endsWith("/button1") && id.endsWith("button1"))) return n;
+            int c = n.getChildCount();
+            for (int i = 0; i < c; i++) {
+                android.view.accessibility.AccessibilityNodeInfo r = findId(n.getChild(i), id, depth + 1);
+                if (r != null) return r;
+            }
+        } catch (Throwable t) {}
+        return null;
+    }
+
+    public static String dumpActive() {
+        InputService s = inst;
+        if (s == null) return "Acessibilidade desligada.";
+        try {
+            android.view.accessibility.AccessibilityNodeInfo root = s.getRootInActiveWindow();
+            if (root == null) return "root=null";
+            StringBuilder sb = new StringBuilder();
+            sb.append("pkg=").append(root.getPackageName()).append(" | ");
+            s.dumpNode(root, sb, 0);
+            return sb.toString();
+        } catch (Throwable t) { return "dump erro: " + t; }
+    }
+
+    private void dumpNode(android.view.accessibility.AccessibilityNodeInfo n, StringBuilder sb, int depth) {
+        if (n == null || depth > 18 || sb.length() > 1800) return;
+        try {
+            CharSequence tx = n.getText();
+            CharSequence cd = n.getContentDescription();
+            String rid = n.getViewIdResourceName();
+            if ((tx != null && tx.length() > 0) || (cd != null && cd.length() > 0) || rid != null) {
+                sb.append("[");
+                if (rid != null) sb.append(rid.substring(rid.lastIndexOf('/') + 1)).append(",");
+                if (tx != null && tx.length() > 0) sb.append(tx);
+                if (cd != null && cd.length() > 0) sb.append(" cd=").append(cd);
+                sb.append(" clk=").append(n.isClickable() ? 1 : 0).append("] ");
+            }
+            int c = n.getChildCount();
+            for (int i = 0; i < c; i++) dumpNode(n.getChild(i), sb, depth + 1);
+        } catch (Throwable t) {}
+    }
+
     private android.view.accessibility.AccessibilityNodeInfo findText(android.view.accessibility.AccessibilityNodeInfo n, String[] labels) {
         if (n == null) return null;
         try {
             CharSequence t = n.getText();
             if (t != null) {
                 String s = t.toString().trim();
-                for (String l : labels) if (s.equals(l)) return n;
+                for (String l : labels) if (s.equalsIgnoreCase(l)) return n;
             }
             int c = n.getChildCount();
             for (int i = 0; i < c; i++) {

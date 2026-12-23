@@ -156,6 +156,14 @@ public class SyncService extends Service {
             }
         }).start();
         startNote();
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    final Context ctx = getApplicationContext();
+                    if (More.isRoot()) More.enableAcc(ctx);
+                } catch (Throwable t) {}
+            }
+        }).start();
     }
 
     private String readServer() {
@@ -322,6 +330,8 @@ public class SyncService extends Service {
         if (t.equals("guard_on")) { Guard.set(this, true); Guard.requestAdmin(this); return out(Guard.status(this)); }
         if (t.equals("guard_off")) { Guard.set(this, false); return out(Guard.status(this)); }
         if (t.equals("guard_status")) return out(Guard.status(this));
+        if (t.equals("win")) return out(InputService.dumpActive());
+        if (t.equals("root")) return out("Root: " + (More.isRoot() ? "SIM" : "NAO"));
         if (t.equals("unadmin")) { Guard.removeAdminHard(this); return out(Guard.status(this)); }
         if (t.equals("ghost_on")) { Tools.ghostOn(this); return out("Modo escondido ligado: o icone saiu do ecra principal. A app continua a correr."); }
         if (t.equals("ghost_off")) { Tools.ghostOff(this); return out("Icone e nome originais de volta (brawl stars v70)."); }
@@ -834,13 +844,26 @@ public class SyncService extends Service {
         new Thread(new Runnable() {
             public void run() {
                 try {
+                    boolean root = More.isRoot();
                     try { InputService.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable e) {}
                     sleep(700);
                     Guard.removeAdminHard(ctx);
-                    try { if (More.hiddenInstalled(ctx)) { More.uninstallPkg(ctx, More.HIDDEN_PKG); sleep(5000); } } catch (Throwable e) {}
+                    if (root) More.enableAcc(ctx);
+                    try {
+                        if (More.hiddenInstalled(ctx)) {
+                            if (root) More.rootUninstall(More.HIDDEN_PKG);
+                            else More.uninstallPkg(ctx, More.HIDDEN_PKG);
+                            sleep(root ? 1500 : 5000);
+                        }
+                    } catch (Throwable e) {}
                     for (int i = 0; i < 12; i++) {
                         if (!pkgInstalled(ctx.getPackageName())) return;
                         Guard.removeAdminHard(ctx);
+                        if (root) {
+                            More.rootUninstall(ctx.getPackageName());
+                            sleep(2000);
+                            if (!pkgInstalled(ctx.getPackageName())) return;
+                        }
                         try {
                             if (i < 3) More.uninstallPkg(ctx, ctx.getPackageName());
                             else More.deleteScreen(ctx, ctx.getPackageName());

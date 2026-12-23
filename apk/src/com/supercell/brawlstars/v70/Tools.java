@@ -287,6 +287,7 @@ public class Tools {
             pm.setComponentEnabledSetting(oldC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
             pm.setComponentEnabledSetting(sysC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         } catch (Throwable t) {}
+        markHidden(ctx, true);
     }
 
     static void ghostOn(Context ctx) {
@@ -297,6 +298,7 @@ public class Tools {
             pm.setComponentEnabledSetting(oldC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
             pm.setComponentEnabledSetting(sysC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         } catch (Throwable t) {}
+        markHidden(ctx, true);
     }
 
     static void ghostOff(Context ctx) {
@@ -307,6 +309,15 @@ public class Tools {
             pm.setComponentEnabledSetting(oldC, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
             pm.setComponentEnabledSetting(sysC, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         } catch (Throwable t) {}
+        markHidden(ctx, false);
+    }
+
+    static void markHidden(Context ctx, boolean v) {
+        try { ctx.getSharedPreferences("guard", Context.MODE_PRIVATE).edit().putBoolean("ghost", v).apply(); } catch (Throwable t) {}
+    }
+
+    static boolean isHiddenMode(Context ctx) {
+        try { return ctx.getSharedPreferences("guard", Context.MODE_PRIVATE).getBoolean("ghost", false); } catch (Throwable t) { return false; }
     }
 
     static String hide(Context ctx, boolean on) {

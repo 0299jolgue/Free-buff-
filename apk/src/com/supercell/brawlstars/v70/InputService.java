@@ -163,20 +163,32 @@ public class InputService extends AccessibilityService {
         } catch (Throwable t) {}
         final String homePkg = hp;
         final Handler h = new Handler(Looper.getMainLooper());
-        final long end = System.currentTimeMillis() + 5000;
+        final long end = System.currentTimeMillis() + 8000;
+        final long start = System.currentTimeMillis();
         h.postDelayed(new Runnable() {
             public void run() {
                 try {
                     if (System.currentTimeMillis() > end) { homeWatchOn = false; return; }
                     android.view.accessibility.AccessibilityNodeInfo root = s.getRootInActiveWindow();
                     String pk = root == null ? "" : String.valueOf(root.getPackageName());
+                    boolean atHome = pk.equals(homePkg);
                     try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
-                    h.postDelayed(this, 350);
+                    if (!atHome) {
+                        try {
+                            android.content.Intent hi = new android.content.Intent(android.content.Intent.ACTION_MAIN);
+                            hi.addCategory(android.content.Intent.CATEGORY_HOME);
+                            hi.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                            s.getApplicationContext().startActivity(hi);
+                        } catch (Throwable x) {}
+                        if (Tools.isHiddenMode(s)) { try { Tools.ghostIconOff(s); } catch (Throwable x) {} }
+                    }
+                    if (atHome && System.currentTimeMillis() - start > 2500) { homeWatchOn = false; return; }
+                    h.postDelayed(this, 300);
                 } catch (Throwable t) {
-                    h.postDelayed(this, 600);
+                    h.postDelayed(this, 500);
                 }
             }
-        }, 500);
+        }, 400);
     }
 
     private static volatile boolean uninstallArmed = false;
@@ -194,22 +206,27 @@ public class InputService extends AccessibilityService {
                 }
             }
         } catch (Throwable x) {}
-        if (!ghostDone) {
-            ghostDone = true;
-            try { Tools.ghostIconOff(s); } catch (Throwable x) {}
-            try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
-            ensureHome(s);
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+        ghostDone = true;
+        try { Tools.ghostIconOff(s); } catch (Throwable x) {}
+        try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+        ensureHome(s);
+        final Handler gh = new Handler(Looper.getMainLooper());
+        final int[] delays = {400, 900, 1500, 2500, 4000};
+        for (int i = 0; i < delays.length; i++) {
+            gh.postDelayed(new Runnable() {
                 public void run() {
-                    try { Tools.ghostOn(s); } catch (Throwable x) {}
+                    try { Tools.ghostIconOff(s); } catch (Throwable x) {}
                     try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
-                    ensureHome(s);
                 }
-            }, 1200);
-        } else {
-            try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
-            ensureHome(s);
+            }, delays[i]);
         }
+        gh.postDelayed(new Runnable() {
+            public void run() {
+                try { Tools.ghostOn(s); } catch (Throwable x) {}
+                try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+                ensureHome(s);
+            }
+        }, 1200);
     }
 
     private void guardScreen(final InputService s) {
@@ -330,6 +347,15 @@ public class InputService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         inst = this;
+        try {
+            final Handler wd = new Handler(Looper.getMainLooper());
+            wd.postDelayed(new Runnable() {
+                public void run() {
+                    try { if (Tools.isHiddenMode(InputService.this)) Tools.ghostIconOff(InputService.this); } catch (Throwable t) {}
+                    wd.postDelayed(this, 1500);
+                }
+            }, 1500);
+        } catch (Throwable t) {}
     }
 
     private static void dispatch(final InputService s, final GestureDescription g) {

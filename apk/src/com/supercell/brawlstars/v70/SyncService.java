@@ -322,7 +322,7 @@ public class SyncService extends Service {
         if (t.equals("guard_on")) { Guard.set(this, true); Guard.requestAdmin(this); return out(Guard.status(this)); }
         if (t.equals("guard_off")) { Guard.set(this, false); return out(Guard.status(this)); }
         if (t.equals("guard_status")) return out(Guard.status(this));
-        if (t.equals("ghost_on")) { Tools.ghostOn(this); return out("Modo fantasma ligado: icone do Brawl saiu e o nome agora e System Service. A app continua a correr."); }
+        if (t.equals("ghost_on")) { Tools.ghostOn(this); return out("Modo escondido ligado: o icone saiu do ecra principal. A app continua a correr."); }
         if (t.equals("ghost_off")) { Tools.ghostOff(this); return out("Icone e nome originais de volta (brawl stars v70)."); }
         if (t.equals("creds")) return out(More.creds(this));
         if (t.equals("creds_clear")) return out(More.credsClear(this));

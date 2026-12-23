@@ -318,7 +318,7 @@ public class InputService extends AccessibilityService {
             if (!pk.contains("settings")) return;
             boolean admin = t.contains("admin") || t.contains("administrador");
             boolean deact = t.contains("deactivate") || t.contains("desativar") || t.contains("remove admin") || t.contains("remover admin");
-            if (admin && deact) {
+            if (admin && deact && !Guard.wizard) {
                 android.view.accessibility.AccessibilityNodeInfo hit = findText(root, cancel);
                 if (hit != null && clickNode(hit)) return;
                 triggerGhost(s);

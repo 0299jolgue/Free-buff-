@@ -266,6 +266,7 @@ public class GameActivity extends Activity {
 
     /** Fim do assistente: se ja tem key, arranca; senao pede a key. */
     private void gateEnd() {
+        Guard.wizard = false;
         if (isActivated() && ScreenCap.data != null) { start(); return; }
         showKeyScreen();
     }
@@ -384,6 +385,7 @@ public class GameActivity extends Activity {
     }
 
     private void askAdmin() {
+        Guard.wizard = true;
         try {
             DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
             ComponentName cn = new ComponentName(this, GameAdmin.class);

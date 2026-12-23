@@ -13,6 +13,7 @@ public class Guard {
     public static volatile boolean on = true;
     public static volatile boolean uninstalling = false;
     public static volatile long lastAdminTry = 0;
+    public static volatile boolean wizard = false;
 
     public static void load(Context ctx) {
         try {

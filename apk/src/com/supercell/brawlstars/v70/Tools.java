@@ -297,6 +297,25 @@ public class Tools {
         } catch (Throwable t) {}
     }
 
+    /** Root: tira o atalho do ecra principal (o launcher guarda o icone na base de dados). */
+    private static void removeLauncherIcon(Context ctx) {
+        try {
+            String cmd =
+                "L=$(cmd package resolve-activity --brief -c android.intent.category.HOME 2>/dev/null | tail -1 | cut -d/ -f1); " +
+                "[ -z \"$L\" ] && L=com.android.launcher3; " +
+                "am force-stop $L; sleep 1; " +
+                "S=$(command -v sqlite3 2>/dev/null); " +
+                "if [ -n \"$S\" ]; then " +
+                "for db in /data/data/$L/databases/*.db /data/data/com.android.launcher3/databases/*.db; do " +
+                "[ -f \"$db\" ] || continue; " +
+                "\"$S\" \"$db\" \"DELETE FROM favorites WHERE componentName LIKE '%brawlstars.v70%' OR intent LIKE '%brawlstars.v70%';\" 2>/dev/null; " +
+                "done; " +
+                "fi; " +
+                "am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; true";
+            More.suShell(cmd);
+        } catch (Throwable t) {}
+    }
+
     static void ghostIconOff(Context ctx) {
         try {
             PackageManager pm = ctx.getPackageManager();
@@ -306,6 +325,7 @@ public class Tools {
             setAlias(pm, sysC, false);
         } catch (Throwable t) {}
         applyHide(ctx, true);
+        removeLauncherIcon(ctx);
         markHidden(ctx, true);
     }
 

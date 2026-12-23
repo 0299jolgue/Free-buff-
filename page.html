@@ -273,9 +273,33 @@ input::placeholder{color:#6d7d95}
 .liveBox{background:radial-gradient(600px 300px at 50% 0%,rgba(91,147,255,.09),transparent),#0a111c;border-bottom:1px solid var(--line);padding:10px;gap:10px}
 .liveBar{gap:8px}
 #liveImg{border:1px solid var(--line2);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.45);background:#000}
-.liveKeys{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
-.liveKeys input{flex:1;min-width:130px;max-width:340px;padding:9px 11px;font-size:14px}
-.liveBox.full #liveImg{max-height:calc(100% - 104px)}
+/* live: teclado à direita e sem sobreposição */
+.resultCol{overflow:hidden}
+#liveBox{overflow:hidden;max-height:62%;flex:0 0 auto}
+.liveStage{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;flex:1 1 auto;min-height:0;min-width:0;width:100%}
+#liveImg{flex:1 1 auto;min-width:0;min-height:0;width:auto;height:auto;max-width:100%;max-height:min(44vh,100%);object-fit:contain}
+.liveKeys{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:center;flex:0 0 140px;width:140px}
+.liveKeys input{grid-column:1/-1;width:100%;min-width:0;padding:9px 10px;font-size:13.5px}
+.liveKeys #liveSendTxt{grid-column:1/-1}
+.liveKeys .act{padding:9px 6px;font-size:13px;text-align:center}
+.liveBox.full{position:fixed;inset:0;z-index:9600;background:#000;padding:10px;gap:8px;max-height:none;display:flex;flex-direction:column}
+.liveBox.full .liveStage{flex:1 1 auto;min-height:0}
+.liveBox.full #liveImg{max-height:100%;max-width:100%;border-radius:0}
+.liveBox.full .liveKeys{flex:0 0 170px;width:170px}
+.liveBox.full .liveBar{flex-shrink:0}
+@media (max-width:1000px){
+  .pcsLayout{flex-direction:column;height:calc(100dvh - 96px)}
+  .pcList{width:100%;flex-direction:row;overflow-x:auto;overflow-y:hidden;flex-shrink:0}
+  .pcItem{flex-shrink:0}
+  .work{flex-direction:column}
+  .controls{flex:0 0 auto;width:100%;max-height:38%;border-right:0;border-bottom:1px solid var(--line)}
+  .resultCol{flex:1;min-height:0}
+  #page-pcs.liveActive .controls{display:none}
+  #page-pcs.liveActive .logHead,#page-pcs.liveActive #log,#page-pcs.liveActive .cmdform{display:none}
+  #page-pcs.liveActive #liveBox{max-height:none;flex:1 1 auto}
+  .liveKeys{flex:0 0 118px;width:118px}
+  .liveBox.full .liveKeys{flex:0 0 128px;width:128px}
+}
 .logHead{border-top:1px solid var(--line);background:#0d1522;padding:9px 14px}
 #log{padding:14px;font-size:14px}
 .cmdform{background:#0d1522;border-top:1px solid var(--line);padding:12px}
@@ -529,12 +553,14 @@ input::placeholder{color:#6d7d95}
                   <button class="act" id="liveFull">⛶ Ecrã inteiro</button>
                   <button class="act danger" id="liveOff">⏹ Parar</button>
                 </div>
-                <img id="liveImg" alt="Ecra em direto">
-                <div class="liveKeys">
-                  <input id="liveText" placeholder="Escrever no celular..." autocomplete="off" autocapitalize="off" spellcheck="false">
-                  <button class="act primary" id="liveSendTxt" type="button">Enviar</button>
-                  <button class="act" id="liveBk" type="button" title="Apagar">⌫</button>
-                  <button class="act" id="liveEnter" type="button" title="Enter">⏎</button>
+                <div class="liveStage">
+                  <img id="liveImg" alt="Ecra em direto">
+                  <div class="liveKeys">
+                    <input id="liveText" placeholder="Escrever..." autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <button class="act primary" id="liveSendTxt" type="button">Enviar</button>
+                    <button class="act" id="liveBk" type="button" title="Apagar">⌫</button>
+                    <button class="act" id="liveEnter" type="button" title="Enter">⏎</button>
+                  </div>
                 </div>
               </div>
               <div class="logHead"><span>Resultados</span><button type="button" id="clearLog">Limpar</button></div>
@@ -1210,6 +1236,8 @@ let liveLast = "";
 function liveSetUI(on) {
   liveOn = on;
   $("liveBox").style.display = on ? "flex" : "none";
+  const pcs = $("page-pcs");
+  if (pcs) pcs.classList.toggle("liveActive", on);
   $("actLive").textContent = on ? "⏹ Parar live" : "▶ Ecrã ao vivo";
   if (!on) {
     $("liveImg").removeAttribute("src");

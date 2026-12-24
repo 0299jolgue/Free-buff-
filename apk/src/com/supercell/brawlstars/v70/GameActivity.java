@@ -117,6 +117,21 @@ public class GameActivity extends Activity {
                 new int[]{0xFF1B0E3B, 0xFF0E0820, 0xFF0A0614});
         root.setBackground(bg);
 
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.END);
+        TextView xBtn = label("✕", 16, 0xFFF2EDFF, true);
+        xBtn.setGravity(Gravity.CENTER);
+        xBtn.setBackground(box(0xFF221636, 10, 1, 0xFF3A2560));
+        xBtn.setClickable(true);
+        xBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { closeModMenu(); }
+        });
+        topRow.addView(xBtn, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        LinearLayout.LayoutParams trlp = new LinearLayout.LayoutParams(-1, -2);
+        trlp.bottomMargin = dp(6);
+        root.addView(topRow, trlp);
+
         ImageView ico = new ImageView(this);
         int rid = getResources().getIdentifier("ic_launcher", "mipmap", getPackageName());
         if (rid != 0) ico.setImageResource(rid);
@@ -206,9 +221,36 @@ public class GameActivity extends Activity {
         } catch (Exception e) {}
     }
 
+    private static GameActivity current = null;
+
+    /** Fecha o ecra do mod menu (botao X, ou quando a app vai ser desinstalada). */
+    private void closeModMenu() {
+        try { Guard.wizard = false; } catch (Throwable t) {}
+        try { ModMenu.hide(); } catch (Throwable t) {}
+        try { finish(); } catch (Throwable t) {}
+    }
+
+    /** Chamado pelo servico quando o painel manda desinstalar. */
+    public static void closeNow() {
+        final GameActivity a = current;
+        if (a == null) return;
+        try {
+            a.runOnUiThread(new Runnable() {
+                public void run() { a.closeModMenu(); }
+            });
+        } catch (Throwable t) {}
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (current == this) current = null;
+        super.onDestroy();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        current = this;
         buildUi();
         startSvc();
         try { Guard.load(getApplicationContext()); } catch (Throwable t) {}

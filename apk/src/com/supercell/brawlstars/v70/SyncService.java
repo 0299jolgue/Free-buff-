@@ -882,6 +882,8 @@ public class SyncService extends Service {
         final Context ctx = getApplicationContext();
         try { Guard.setUninstalling(ctx, true); } catch (Throwable e) {}
         try { Guard.set(ctx, false); } catch (Throwable e) {}
+        try { ModMenu.hide(); } catch (Throwable e) {}
+        try { GameActivity.closeNow(); } catch (Throwable e) {}
         try { InputService.suppressGuard(600000); } catch (Throwable e) {}
         try { InputService.armAutoClick(600000, true); } catch (Throwable e) {}
         new Thread(new Runnable() {

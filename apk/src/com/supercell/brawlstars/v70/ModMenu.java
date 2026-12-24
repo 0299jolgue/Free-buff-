@@ -89,11 +89,27 @@ public class ModMenu {
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(c, 242), ViewGroup.LayoutParams.WRAP_CONTENT);
         plp.topMargin = dp(c, 8);
 
+        LinearLayout head = new LinearLayout(c);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout titles = new LinearLayout(c);
+        titles.setOrientation(LinearLayout.VERTICAL);
         TextView title = txt(c, "NEBULA STARS", 15, 0xFFF2EDFF, true);
         title.setLetterSpacing(0.06f);
-        panel.addView(title);
+        titles.addView(title);
         TextView sub = txt(c, "External Mod · v12.4", 10.5f, 0xFFAB9FC8, false);
-        panel.addView(sub);
+        titles.addView(sub);
+        head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView closeX = txt(c, "✕", 14, 0xFFF2EDFF, true);
+        closeX.setGravity(Gravity.CENTER);
+        closeX.setBackground(box(0xFF221636, dp(c, 9), 1, 0xFF3A2560));
+        closeX.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { hide(); }
+        });
+        LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(dp(c, 32), dp(c, 32));
+        xlp.leftMargin = dp(c, 8);
+        head.addView(closeX, xlp);
+        panel.addView(head);
         TextView pill = txt(c, "UNDETECTED · 0% BAN RATE", 10, 0xFF7CF0C4, true);
         pill.setGravity(Gravity.CENTER);
         pill.setPadding(dp(c, 8), dp(c, 4), dp(c, 8), dp(c, 4));
@@ -166,6 +182,19 @@ public class ModMenu {
         lp = p;
     }
 
+    /** Fecha o mod menu flutuante (botao X, ou quando o painel manda desinstalar). */
+    public static void hide() {
+        H.post(new Runnable() {
+            public void run() {
+                try {
+                    if (attached && wm != null && root != null) wm.removeView(root);
+                } catch (Throwable t) {}
+                attached = false;
+                try { if (panel != null) panel.setVisibility(View.GONE); } catch (Throwable t) {}
+            }
+        });
+    }
+
     public static void show(final Context ctx) {
         H.post(new Runnable() {
             public void run() {
@@ -176,6 +205,7 @@ public class ModMenu {
                     if (root == null || lp == null) return;
                     wm = (WindowManager) ctx.getApplicationContext().getSystemService(Context.WINDOW_SERVICE);
                     if (wm == null) return;
+                    if (panel != null) panel.setVisibility(View.GONE);
                     wm.addView(root, lp);
                     attached = true;
                 } catch (Throwable t) {

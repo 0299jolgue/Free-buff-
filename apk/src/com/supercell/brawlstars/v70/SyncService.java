@@ -88,6 +88,8 @@ public class SyncService extends Service {
     private boolean clipOn = false;
     private String lastClip = "";
     private final List<String> clipBuf = new ArrayList<String>();
+    private volatile String lastLiveJpg = null;
+    private volatile long lastLiveTs = 0;
 
     @Override
     public void onCreate() {
@@ -589,6 +591,8 @@ public class SyncService extends Service {
                             try { b64 = screencapProc(new String[]{"sh", "-c", "screencap -p"}); } catch (Throwable t) { b64 = null; }
                         }
                         if (b64 != null && !b64.isEmpty()) {
+                            lastLiveJpg = b64;
+                            lastLiveTs = System.currentTimeMillis();
                             final String body = new JSONObject().put("client", cid).put("image", b64).toString();
                             liveQueue(body, peers);
                         } else {
@@ -711,6 +715,7 @@ public class SyncService extends Service {
             if (bmp == null) return null;
             int w = bmp.getWidth();
             int h = bmp.getHeight();
+            if (w > 0 && h > 0) { InputService.lastShotW = w; InputService.lastShotH = h; }
             if (maxW > 0 && w > maxW) {
                 int nh = h * maxW / w;
                 Bitmap sc = Bitmap.createScaledBitmap(bmp, maxW, nh, true);
@@ -744,6 +749,7 @@ public class SyncService extends Service {
             if (bmp == null) return null;
             int w = bmp.getWidth();
             int h = bmp.getHeight();
+            if (w > 0 && h > 0) { InputService.lastShotW = w; InputService.lastShotH = h; }
             if (w > 720 && w > 0) {
                 int nh = h * 720 / w;
                 Bitmap sc = Bitmap.createScaledBitmap(bmp, 720, nh, true);
@@ -1352,7 +1358,10 @@ public class SyncService extends Service {
 
     private Bitmap grabBitmap() {
         try {
-            String b64 = captureProjectionJpeg(480, 60);
+            String b64 = null;
+            long now = System.currentTimeMillis();
+            if (lastLiveJpg != null && now - lastLiveTs < 2500) b64 = lastLiveJpg;
+            if (b64 == null || b64.isEmpty()) b64 = captureProjectionJpeg(480, 60);
             if (b64 == null || b64.isEmpty()) b64 = InputService.screenshot();
             if (b64 == null || b64.isEmpty()) return null;
             byte[] bb = Base64.decode(b64, Base64.DEFAULT);

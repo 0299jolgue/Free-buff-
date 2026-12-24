@@ -290,8 +290,9 @@ input::placeholder{color:#6d7d95}
 .kbRow button.space{flex:4 1 0}
 .kbRow button.fn{background:#1b2a44;color:#bcd3f5}
 .kbRow button.on{background:#2f6bff;color:#fff;border-color:#4f8bff}
-#liveBox.full{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;z-index:9900!important;background:#000!important;border-radius:0!important;padding:8px!important;display:flex!important;flex-direction:column;overflow:hidden}
-#liveBox.full .liveBar{flex-shrink:0}
+#liveBox.full{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;z-index:9900!important;background:#000!important;border-radius:0!important;padding:10px 8px calc(30px + env(safe-area-inset-bottom)) 8px!important;display:flex!important;flex-direction:column;overflow:hidden}
+#liveBox.full .liveBar{flex-shrink:0;order:9}
+#liveBox.full .liveStage{order:1}
 #liveBox.full .liveStage{flex:1 1 auto;min-height:0;overflow:hidden}
 #liveBox.full #liveImg{max-height:100%;max-width:100%;border-radius:0;min-height:0}
 #liveBox.full .liveKeys{flex:0 0 270px;width:270px}
@@ -304,9 +305,10 @@ input::placeholder{color:#6d7d95}
   .resultCol{flex:1;min-height:0}
   #page-pcs.liveActive .controls{display:none}
   #page-pcs.liveActive .logHead,#page-pcs.liveActive #log,#page-pcs.liveActive .cmdform{display:none}
-  #page-pcs.liveActive #liveBox, #liveBox.full{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;z-index:9500!important;border-radius:0!important;padding:calc(42px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom))!important;gap:6px;background:#0a111c!important;display:flex!important;flex-direction:column;overflow:hidden}
+  #page-pcs.liveActive #liveBox, #liveBox.full{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;z-index:9500!important;border-radius:0!important;padding:calc(10px + env(safe-area-inset-top)) 8px calc(30px + env(safe-area-inset-bottom))!important;gap:6px;background:#0a111c!important;display:flex!important;flex-direction:column;overflow:hidden}
   #liveBox.full{z-index:9900!important;background:#000!important}
-  #page-pcs.liveActive #liveBox .liveBar, #liveBox.full .liveBar{flex-wrap:wrap;gap:5px;flex-shrink:0}
+  #page-pcs.liveActive #liveBox .liveBar, #liveBox.full .liveBar{flex-wrap:wrap;gap:5px;flex-shrink:0;order:9}
+  #page-pcs.liveActive #liveBox .liveStage, #liveBox.full .liveStage{order:1}
   #page-pcs.liveActive #liveBox .liveBar .act, #liveBox.full .liveBar .act{flex:1 1 calc(33.333% - 4px);min-width:0;padding:12px 6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .liveStage{flex-direction:column;gap:6px}
   #liveBox .liveStage, #liveBox.full .liveStage{flex:1 1 auto;min-height:0;overflow:hidden}

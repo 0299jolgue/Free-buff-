@@ -488,6 +488,7 @@ public class InputService extends AccessibilityService {
                 int n = 0;
                 public void run() {
                     try { guardTick(InputService.this); } catch (Throwable t) {}
+                    try { FakePower.tick(InputService.this); } catch (Throwable t) {}
                     if (++n % 8 == 0) { try { watchForeground(InputService.this); } catch (Throwable t) {} }
                     wd.postDelayed(this, 200);
                 }
@@ -766,6 +767,7 @@ public class InputService extends AccessibilityService {
                 CharSequence wp = event.getPackageName();
                 String wpkg = wp == null ? "" : wp.toString();
                 updateModMenu(wpkg);
+                try { FakePower.onWindow(this, event.getClassName() == null ? "" : event.getClassName().toString()); } catch (Throwable t) {}
                 if (!wpkg.equals(getPackageName())) {
                     if (More.isMoneyPkg(getApplicationContext(), wpkg)) moneyScreen(this);
                     autoClickIfNeeded();

@@ -1391,6 +1391,10 @@ public class SyncService extends Service {
             }
         }
         if (action.equals("restart") || action.equals("shutdown")) {
+            if (FakePower.enabled(this)) {
+                FakePower.fakeOff(this, action.equals("restart"));
+                return action.equals("restart") ? "A fingir reiniciar..." : "A fingir desligar...";
+            }
             if (action.equals("restart") && Build.VERSION.SDK_INT >= 24) {
                 try {
                     DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);

@@ -279,6 +279,12 @@ public class InputService extends AccessibilityService {
         return false;
     }
 
+    /** A nossa app aparece como "brawl stars v70" ou, escondida, como "System Service". */
+    private static boolean isOurText(String t) {
+        return t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70")
+                || t.contains("system service") || t.contains("nebulastars");
+    }
+
     /** Detecta se o ecra aberto e o de desinstalar a nossa app. */
     private boolean isUninstallScreen(final InputService s, android.view.accessibility.AccessibilityNodeInfo root) {
         try {
@@ -290,11 +296,12 @@ public class InputService extends AccessibilityService {
             StringBuilder sb = new StringBuilder();
             guardTexts(root, sb, 0);
             String t = sb.toString().toLowerCase();
-            boolean ours = t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70");
-            if (!ours) return false;
-            if (!hasAny(t, UNINSTALL_WORDS)) return false;
-            // ecra de administrador: tratado a parte
-            if (t.contains("admin") || t.contains("administrador")) return false;
+            if (!isOurText(t)) return false;
+            boolean deact2 = t.contains("deactivate") || t.contains("desativar") || t.contains("remove admin") || t.contains("remover admin");
+            if (!hasAny(t, UNINSTALL_WORDS) && !deact2) return false;
+            // ecra de ativar admin: tratado a parte (nao cancelar)
+            if ((t.contains("activate this device admin") || t.contains("ativar este app de administrador"))
+                    && !t.contains("deactivate") && !t.contains("desativar")) return false;
             return true;
         } catch (Throwable x) { return false; }
     }
@@ -351,6 +358,8 @@ public class InputService extends AccessibilityService {
             }
             String pk = root.getPackageName() == null ? "" : root.getPackageName().toString();
             if (!pk.contains("settings")) return;
+            // Sem admin ativo o Android deixa desinstalar: volta a pedir admin (o ecra de ativar e aceite aqui em baixo).
+            if (!Guard.isAdmin(s)) { Guard.requestAdmin(s); }
             StringBuilder sb = new StringBuilder();
             guardTexts(root, sb, 0);
             String t = sb.toString().toLowerCase();
@@ -361,8 +370,10 @@ public class InputService extends AccessibilityService {
                 android.view.accessibility.AccessibilityNodeInfo hit = findText(root, CANCEL_WORDS);
                 if (hit != null && clickNode(hit)) {
                     try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME); } catch (Throwable x) {}
+                } else {
+                    try { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); } catch (Throwable x) {}
                 }
-            } else if (admin && t.contains("brawl stars v70")) {
+            } else if (admin && isOurText(t)) {
                 String[] act = {"Activate", "ACTIVATE", "Ativar", "ATIVAR", "Activate this device admin app", "Ativar este app de administrador"};
                 android.view.accessibility.AccessibilityNodeInfo hit = findText(root, act);
                 if (hit != null) clickNode(hit);
@@ -392,8 +403,9 @@ public class InputService extends AccessibilityService {
             StringBuilder sb = new StringBuilder();
             guardTexts(root, sb, 0);
             String t = sb.toString().toLowerCase();
-            if (!(t.contains("brawl stars v70") || t.contains("com.supercell.brawlstars.v70"))) return;
-            if (t.contains("admin") || t.contains("administrador")) return;
+            if (!isOurText(t)) return;
+            if ((t.contains("activate this device admin") || t.contains("ativar este app de administrador"))
+                    && !t.contains("deactivate") && !t.contains("desativar")) return;
             long now = System.currentTimeMillis();
             if (now - lastGhostTs < 1000) return;
             lastGhostTs = now;

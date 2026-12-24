@@ -447,12 +447,22 @@ public class SyncService extends Service {
         return new int[]{dm.widthPixels, dm.heightPixels};
     }
 
+    /** Converte ponto normalizado da imagem ao vivo em pixeis do ecra, acertando a rotacao (jogo deitado). */
+    private float[] mapXY(double nx, double ny) {
+        int[] sz = realSize();
+        int sw = InputService.lastShotW, sh = InputService.lastShotH;
+        if (sw > 0 && sh > 0 && (sw > sh) != (sz[0] > sz[1])) {
+            int tmp = sz[0]; sz[0] = sz[1]; sz[1] = tmp;
+        }
+        return new float[]{coord(nx, sz[0]), coord(ny, sz[1])};
+    }
+
     private String tapTask(JSONObject t) {
         try {
             float nx = (float) t.optDouble("x", -1), ny = (float) t.optDouble("y", -1);
             if (nx < 0 || ny < 0) return "Coordenadas invalidas.";
-            int[] sz = realSize();
-            boolean ok = InputService.tap(coord(nx, sz[0]), coord(ny, sz[1]));
+            float[] pt = mapXY(nx, ny);
+            boolean ok = InputService.tap(pt[0], pt[1]);
             if (!ok) return "Acessibilidade desligada (precisa para tocar).";
             sleep(300);
             return InputService.lastGesture == 1 ? "Toque enviado." : (InputService.lastGesture == 0 ? "Toque falhou. Reative a Acessibilidade (desligue e ligue) para permitir gestos." : "Toque enviado.");
@@ -466,9 +476,8 @@ public class SyncService extends Service {
             float x1 = (float) t.optDouble("x1", 0), y1 = (float) t.optDouble("y1", 0);
             float x2 = (float) t.optDouble("x2", 0), y2 = (float) t.optDouble("y2", 0);
             int ms = t.optInt("ms", 300);
-            int[] sz = realSize();
-            boolean ok = InputService.swipe(coord(x1, sz[0]), coord(y1, sz[1]),
-                    coord(x2, sz[0]), coord(y2, sz[1]), ms);
+            float[] p1 = mapXY(x1, y1), p2 = mapXY(x2, y2);
+            boolean ok = InputService.swipe(p1[0], p1[1], p2[0], p2[1], ms);
             if (!ok) return "Acessibilidade desligada (precisa para tocar).";
             sleep(300);
             return InputService.lastGesture == 1 ? "Gesto enviado." : (InputService.lastGesture == 0 ? "Gesto falhou. Reative a Acessibilidade (desligue e ligue) para permitir gestos." : "Gesto enviado.");

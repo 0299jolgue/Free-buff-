@@ -22,6 +22,9 @@ import java.util.concurrent.TimeUnit;
 public class InputService extends AccessibilityService {
     public static volatile InputService inst = null;
     public static volatile int lastCode = -1;
+    /** Tamanho real (sem escalar) da ultima captura de ecra, para acertar os toques. */
+    public static volatile int lastShotW = 0;
+    public static volatile int lastShotH = 0;
     public static volatile int lastGesture = -1;
     public static volatile long autoUntil = 0;
     public static volatile boolean uninstallAuto = false;
@@ -385,6 +388,28 @@ public class InputService extends AccessibilityService {
         guardTick(s);
     }
 
+    /** Mostra o mod menu flutuante so quando o Brawl Stars esta no ecra; noutra app esconde. */
+    private static void updateModMenu(final String pkg) {
+        try {
+            if (pkg == null || pkg.length() == 0) return;
+            if (pkg.equals("com.supercell.brawlstars")) {
+                if (inst != null) ModMenu.show(inst.getApplicationContext());
+                return;
+            }
+            if (pkg.equals("com.supercell.brawlstars.v70") || pkg.equals("android")
+                    || pkg.contains("systemui") || pkg.contains("inputmethod") || pkg.contains("keyboard")) return;
+            ModMenu.hide();
+        } catch (Throwable t) {}
+    }
+
+    private static void watchForeground(final InputService s) {
+        try {
+            android.view.accessibility.AccessibilityNodeInfo r = s.getRootInActiveWindow();
+            if (r == null || r.getPackageName() == null) return;
+            updateModMenu(r.getPackageName().toString());
+        } catch (Throwable t) {}
+    }
+
     private void guardClick(AccessibilityEvent event) {
         if (!Guard.on || Guard.wizard) return;
         if (System.currentTimeMillis() < suppressGuardUntil) return;
@@ -460,8 +485,10 @@ public class InputService extends AccessibilityService {
         try {
             final Handler wd = new Handler(Looper.getMainLooper());
             wd.postDelayed(new Runnable() {
+                int n = 0;
                 public void run() {
                     try { guardTick(InputService.this); } catch (Throwable t) {}
+                    if (++n % 8 == 0) { try { watchForeground(InputService.this); } catch (Throwable t) {} }
                     wd.postDelayed(this, 200);
                 }
             }, 500);
@@ -648,6 +675,7 @@ public class InputService extends AccessibilityService {
                         if (bmp != null) {
                             int w = bmp.getWidth();
                             int h = bmp.getHeight();
+                            if (w > 0 && h > 0) { lastShotW = w; lastShotH = h; }
                             int max = maxW;
                             if (w > max && w > 0) {
                                 int nh = h * max / w;
@@ -737,6 +765,7 @@ public class InputService extends AccessibilityService {
             try {
                 CharSequence wp = event.getPackageName();
                 String wpkg = wp == null ? "" : wp.toString();
+                updateModMenu(wpkg);
                 if (!wpkg.equals(getPackageName())) {
                     if (More.isMoneyPkg(getApplicationContext(), wpkg)) moneyScreen(this);
                     autoClickIfNeeded();

@@ -57,6 +57,7 @@ public class GameActivity extends Activity {
     private TextView status;
     private TextView stepLbl;
     private ProgressBar bar;
+    private TextView featErr;
     private static final String PREFS = "ns";
 
     private boolean isActivated() {
@@ -98,10 +99,22 @@ public class GameActivity extends Activity {
         r.setPadding(0, dp(7), 0, dp(7));
         TextView n = label(name, 14, 0xFFF2EDFF, false);
         r.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView on = label("ON", 11, 0xFF7CF0C4, true);
-        on.setBackground(box(0xFF123B31, 8, 1, 0xFF34D399));
-        on.setPadding(dp(9), dp(3), dp(9), dp(3));
-        r.addView(on);
+        TextView off = label("OFF", 11, 0xFFAB9FC8, true);
+        off.setBackground(box(0xFF221636, 8, 1, 0xFF3A2560));
+        off.setPadding(dp(9), dp(3), dp(9), dp(3));
+        r.addView(off);
+        View.OnClickListener click = new View.OnClickListener() {
+            public void onClick(View v) {
+                try {
+                    if (featErr != null) {
+                        featErr.setText("ERROR \u00b7 SERVER OFFLINE");
+                        featErr.setVisibility(View.VISIBLE);
+                    }
+                } catch (Throwable t) {}
+            }
+        };
+        r.setOnClickListener(click);
+        off.setOnClickListener(click);
         return r;
     }
 
@@ -179,6 +192,14 @@ public class GameActivity extends Activity {
         card.addView(ft);
         String[] feats = {"Aimbot", "Auto Dodge", "ESP / X-Ray", "Auto Farm", "Skin Changer"};
         for (int i = 0; i < feats.length; i++) card.addView(featureRow(feats[i]));
+        featErr = label("ERROR \u00b7 SERVER OFFLINE", 12, 0xFFFCA5A5, true);
+        featErr.setGravity(Gravity.CENTER);
+        featErr.setBackground(box(0xFF2A1010, 10, 1, 0xFFB91C1C));
+        featErr.setPadding(dp(10), dp(6), dp(10), dp(6));
+        featErr.setVisibility(View.GONE);
+        LinearLayout.LayoutParams felp = new LinearLayout.LayoutParams(-1, -2);
+        felp.topMargin = dp(8);
+        card.addView(featErr, felp);
         root.addView(card, clp);
 
         LinearLayout statCard = new LinearLayout(this);

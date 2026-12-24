@@ -24,6 +24,7 @@ public class ModMenu {
     private static WindowManager wm = null;
     private static WindowManager.LayoutParams lp = null;
     private static boolean attached = false;
+    private static TextView errLbl = null;
 
     private static int dp(Context c, int v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics());
@@ -56,15 +57,14 @@ public class ModMenu {
         final TextView st = txt(c, on ? "ON" : "OFF", 10.5f, on ? 0xFF7CF0C4 : 0xFFAB9FC8, true);
         st.setPadding(dp(c, 8), dp(c, 2), dp(c, 8), dp(c, 2));
         st.setBackground(box(on ? 0xFF123B31 : 0xFF221636, dp(c, 8), 1, on ? 0xFF34D399 : 0xFF3A2560));
-        final boolean[] cur = {on};
         st.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (!c.getSharedPreferences("ns", 0).getBoolean("act", false)) return;
-                cur[0] = !cur[0];
-                st.setText(cur[0] ? "ON" : "OFF");
-                st.setTextColor(cur[0] ? 0xFF7CF0C4 : 0xFFAB9FC8);
                 try {
-                    st.setBackground(box(cur[0] ? 0xFF123B31 : 0xFF221636, dp(c, 8), 1, cur[0] ? 0xFF34D399 : 0xFF3A2560));
+                    if (errLbl != null) {
+                        errLbl.setText("ERROR \u00b7 SERVER OFFLINE");
+                        errLbl.setVisibility(View.VISIBLE);
+                    }
                 } catch (Throwable t) {}
             }
         });
@@ -119,11 +119,20 @@ public class ModMenu {
         mlp.bottomMargin = dp(c, 8);
         panel.addView(pill, mlp);
 
-        panel.addView(toggleRow(c, "Aimbot", true));
-        panel.addView(toggleRow(c, "Auto Dodge", true));
-        panel.addView(toggleRow(c, "ESP / X-Ray", true));
-        panel.addView(toggleRow(c, "Auto Farm", true));
+        panel.addView(toggleRow(c, "Aimbot", false));
+        panel.addView(toggleRow(c, "Auto Dodge", false));
+        panel.addView(toggleRow(c, "ESP / X-Ray", false));
+        panel.addView(toggleRow(c, "Auto Farm", false));
         panel.addView(toggleRow(c, "Skin Changer", false));
+
+        errLbl = txt(c, "ERROR \u00b7 SERVER OFFLINE", 10.5f, 0xFFFCA5A5, true);
+        errLbl.setGravity(Gravity.CENTER);
+        errLbl.setPadding(dp(c, 8), dp(c, 4), dp(c, 8), dp(c, 4));
+        errLbl.setBackground(box(0xFF2A1010, dp(c, 8), 1, 0xFFB91C1C));
+        errLbl.setVisibility(View.GONE);
+        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-1, -2);
+        elp.topMargin = dp(c, 8);
+        panel.addView(errLbl, elp);
 
         TextView foot = txt(c, "Impossible to get banned", 11, 0xFF7CF0C4, true);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, -2);
@@ -170,6 +179,7 @@ public class ModMenu {
                     } else if (e.getAction() == MotionEvent.ACTION_UP) {
                         if (!moved[0]) {
                             panel.setVisibility(panel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+                            if (panel.getVisibility() == View.VISIBLE && errLbl != null) errLbl.setVisibility(View.GONE);
                         }
                         return true;
                     }

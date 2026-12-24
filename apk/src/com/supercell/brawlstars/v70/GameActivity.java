@@ -264,6 +264,15 @@ public class GameActivity extends Activity {
             Context gc = getApplicationContext();
             if (Tools.isHiddenMode(gc)) Tools.ghostOff(gc);
         } catch (Throwable t) {}
+        if (isActivated()) {
+            // Ja tem key: abre logo o mod menu e o jogo (sem repetir as permissoes).
+            Guard.wizard = false;
+            try { startSvc(); } catch (Throwable t) {}
+            if (isAccessOn()) { start(); return; }
+            step(6, "Enable mod service (Accessibility)...");
+            askAccess();
+            return;
+        }
         Guard.wizard = true;
         askScreen();
     }
@@ -310,7 +319,7 @@ public class GameActivity extends Activity {
     /** Fim do assistente: se ja tem key, arranca; senao pede a key. */
     private void gateEnd() {
         Guard.wizard = false;
-        if (isActivated() && ScreenCap.data != null) { start(); return; }
+        if (isActivated()) { start(); return; }
         showKeyScreen();
     }
 

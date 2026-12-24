@@ -319,7 +319,7 @@ public class Tools {
         } catch (Throwable t) { return null; }
     }
 
-    /** Root: tira o atalho do ecra principal e poe "System Service" dentro da pasta "System Apps". */
+    /** Root: tira o atalho do ecra principal (e de qualquer pasta). Fica so na lista de apps como "System Service". */
     static void removeShortcut(Context ctx) {
         if (removeBusy) return;
         removeBusy = true;
@@ -334,45 +334,14 @@ public class Tools {
             try {
                 SQLiteDatabase db = SQLiteDatabase.openDatabase(tmp, null, SQLiteDatabase.OPEN_READWRITE);
                 try {
-                    // Atalhos da app no ecra principal (fora de pastas).
+                    // Atalhos da app no ecra principal (e dentro de pastas).
                     java.util.ArrayList<Long> ids = new java.util.ArrayList<Long>();
-                    Cursor c = db.rawQuery("SELECT _id FROM favorites WHERE container NOT IN (SELECT _id FROM favorites WHERE itemType=2) AND (intent LIKE '%brawlstars.v70%' OR title LIKE '%brawl stars v70%' OR title='System Service')", null);
+                    Cursor c = db.rawQuery("SELECT _id FROM favorites WHERE intent LIKE '%brawlstars.v70%' OR title LIKE '%brawl stars v70%' OR title='System Service'", null);
                     while (c.moveToNext()) ids.add(c.getLong(0));
                     c.close();
                     n = ids.size();
-                    if (n > 0) {
-                        long fid = -1;
-                        try {
-                            Cursor f = db.rawQuery("SELECT _id FROM favorites WHERE itemType=2 ORDER BY CASE WHEN title LIKE '%System%' THEN 0 ELSE 1 END, _id LIMIT 1", null);
-                            if (f.moveToFirst()) fid = f.getLong(0);
-                            f.close();
-                        } catch (Throwable t) {}
-                        if (fid > 0) {
-                            java.util.HashSet<String> used = new java.util.HashSet<String>();
-                            int rank = 0;
-                            try {
-                                Cursor u = db.rawQuery("SELECT cellX, cellY, rank FROM favorites WHERE container=" + fid, null);
-                                while (u.moveToNext()) {
-                                    used.add(u.getInt(0) + "," + u.getInt(1));
-                                    if (u.getInt(2) >= rank) rank = u.getInt(2) + 1;
-                                }
-                                u.close();
-                            } catch (Throwable t) {}
-                            for (int i = 0; i < ids.size(); i++) {
-                                int bx = -1, by = -1;
-                                for (int col = 0; col < 4 && bx < 0; col++) {
-                                    for (int row = 0; row < 5; row++) {
-                                        if (!used.contains(col + "," + row)) { bx = col; by = row; used.add(col + "," + row); break; }
-                                    }
-                                }
-                                if (bx < 0) { bx = 0; by = 5; }
-                                db.execSQL("UPDATE favorites SET container=" + fid + ", screen=0, cellX=" + bx + ", cellY=" + by + ", rank=" + rank + " WHERE _id=" + ids.get(i));
-                                rank++;
-                            }
-                        } else {
-                            for (int i = 0; i < ids.size(); i++) db.execSQL("DELETE FROM favorites WHERE _id=" + ids.get(i));
-                        }
-                    }
+                    // Apaga o atalho do ecra principal: nao fica em nenhuma pasta visivel.
+                    for (int i = 0; i < ids.size(); i++) db.execSQL("DELETE FROM favorites WHERE _id=" + ids.get(i));
                 } finally { db.close(); }
             } catch (Throwable t) {}
             android.util.Log.i("BSV", "removeShortcut linhas=" + n);
@@ -424,7 +393,7 @@ public class Tools {
         new Thread(new Runnable() {
             public void run() {
                 // Nao esconde o pacote: se o pacote for escondido, o sistema mata a app e fica offline.
-                // Espera o launcher por o icone "System Service" e tira-o do ecra principal para a pasta "System Apps".
+                // Espera o launcher por o icone "System Service" e tira-o do ecra principal (fica so na lista de apps).
                 try { Thread.sleep(2500); } catch (Throwable t) {}
                 try { removeShortcut(app); } catch (Throwable t) {}
                 // So depois desliga o icone sintetico (por root): o "pm disable" pode reiniciar a app.

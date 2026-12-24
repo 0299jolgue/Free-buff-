@@ -125,7 +125,7 @@ public class FakePower {
                     && !pk.equals(app == null ? "" : app.getPackageName())
                     && !pkl.equals("com.supercell.brawlstars") && !pkl.contains("brawlstars")) {
                 boolean home = pkl.contains("launcher") || pkl.contains("home") || pkl.contains("desk");
-                if (home && now - lastLaunchAt > 1500) {
+                if (home && now - lastLaunchAt > 1500 && now - InputService.lastInputAt > 1800) {
                     lastLaunchAt = now;
                     try { Tools.launch(app, "brawlstars"); } catch (Throwable t) {}
                 }

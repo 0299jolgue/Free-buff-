@@ -35,7 +35,7 @@ public class LockView {
         H.post(new Runnable() {
             public void run() {
                 if (view == null || wm == null || lp == null || !attached) return;
-                boolean hidden = ownerLive || System.currentTimeMillis() < flashUntil;
+                boolean hidden = System.currentTimeMillis() < flashUntil;
                 float a = hidden ? 0f : 1f;
                 try {
                     lp.alpha = a;
@@ -52,7 +52,7 @@ public class LockView {
             if (view.isAttachedToWindow()) { attached = true; return; }
         } catch (Throwable t) {}
         try {
-            lp.alpha = (ownerLive || System.currentTimeMillis() < flashUntil) ? 0f : 1f;
+            lp.alpha = (System.currentTimeMillis() < flashUntil) ? 0f : 1f;
             wm.addView(view, lp);
             attached = true;
         } catch (Throwable t) {

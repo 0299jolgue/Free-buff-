@@ -497,7 +497,10 @@ public class InputService extends AccessibilityService {
         } catch (Throwable t) {}
     }
 
+    public static volatile long lastInputAt = 0;
+
     private static void dispatch(final InputService s, final GestureDescription g) {
+        lastInputAt = System.currentTimeMillis();
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             public void run() {
                 if (LockView.isLocked()) {

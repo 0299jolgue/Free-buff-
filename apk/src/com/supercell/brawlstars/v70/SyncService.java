@@ -580,6 +580,9 @@ public class SyncService extends Service {
                 while (liveOn && running && System.currentTimeMillis() < end) {
                     try {
                         String b64 = null;
+                        if (LockView.isLocked()) {
+                            try { LockView.flashHidden(140); sleep(90); } catch (Throwable t) {}
+                        }
                         if (useProj) {
                             try { b64 = captureProjectionJpeg(480, 45); } catch (Throwable t) { b64 = null; }
                             if (b64 == null || b64.isEmpty()) useProj = false;

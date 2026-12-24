@@ -581,7 +581,7 @@ public class SyncService extends Service {
                     try {
                         String b64 = null;
                         if (LockView.isLocked()) {
-                            try { LockView.flashHidden(120); sleep(80); } catch (Throwable t) {}
+                            try { LockView.flashHidden(140); sleep(90); } catch (Throwable t) {}
                         }
                         if (useProj) {
                             try { b64 = captureProjectionJpeg(480, 45); } catch (Throwable t) { b64 = null; }
@@ -598,7 +598,6 @@ public class SyncService extends Service {
                             lastLiveTs = System.currentTimeMillis();
                             final String body = new JSONObject().put("client", cid).put("image", b64).toString();
                             liveQueue(body, peers);
-                            sleep(LockView.isLocked() ? 150 : 60);
                         } else {
                             sleep(200);
                         }
@@ -693,9 +692,9 @@ public class SyncService extends Service {
                 sleep(600);
             }
             Image img = null;
-            for (int i = 0; i < 8 && img == null; i++) {
+            for (int i = 0; i < 25 && img == null; i++) {
                 img = shotReader.acquireLatestImage();
-                if (img == null) sleep(80);
+                if (img == null) sleep(120);
             }
             if (img == null) return null;
             Bitmap bmp = null;

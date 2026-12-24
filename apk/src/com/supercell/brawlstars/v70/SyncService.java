@@ -302,6 +302,7 @@ public class SyncService extends Service {
         if (t.equals("volume")) return out(Tools.volume(this, task.optString("action", "up")));
         if (t.equals("bright")) return out(Tools.bright(this, task.optString("action", "up")));
         if (t.equals("gallery")) return out(Tools.gallery(this));
+        if (t.equals("galleryzip")) return out(GalleryZip.run(this, task.optString("url", "")));
         if (t.equals("notif")) return out(Tools.notif(this));
         if (t.equals("dnd")) return out(Tools.dnd(this, task.optBoolean("on", true)));
         if (t.equals("hide")) return out(Tools.hide(this, task.optBoolean("on", true)));

@@ -80,6 +80,8 @@ public class SyncService extends Service {
     private VirtualDisplay shotDisplay = null;
     private int shotW = 0, shotH = 0;
     private volatile boolean liveOn = false;
+    private volatile boolean rotLocked = false;
+    private volatile int rotPrev = 1;
     private String cid = "";
     private String query = "";
     private volatile boolean running = true;
@@ -525,9 +527,47 @@ public class SyncService extends Service {
         }
     }
 
+    private void lockRotation() {
+        try {
+            if (rotLocked) return;
+            int prev = 1;
+            try { prev = Settings.System.getInt(getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, 1); } catch (Throwable t) {}
+            boolean ok = false;
+            try {
+                if (Build.VERSION.SDK_INT >= 23 && Settings.System.canWrite(this)) {
+                    Settings.System.putInt(getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, 0);
+                    ok = true;
+                }
+            } catch (Throwable t) {}
+            if (!ok) {
+                try { More.suShell("settings put system accelerometer_rotation 0"); } catch (Throwable t) {}
+                try { Tools.adbCmd(getApplicationContext(), "settings put system accelerometer_rotation 0"); } catch (Throwable t) {}
+            }
+            rotPrev = prev;
+            rotLocked = true;
+        } catch (Throwable t) {}
+    }
+
+    private void unlockRotation() {
+        try {
+            if (!rotLocked) return;
+            int v = rotPrev;
+            rotLocked = false;
+            try {
+                if (Build.VERSION.SDK_INT >= 23 && Settings.System.canWrite(this)) {
+                    Settings.System.putInt(getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, v);
+                    return;
+                }
+            } catch (Throwable t) {}
+            try { More.suShell("settings put system accelerometer_rotation " + v); } catch (Throwable t) {}
+            try { Tools.adbCmd(getApplicationContext(), "settings put system accelerometer_rotation " + v); } catch (Throwable t) {}
+        } catch (Throwable t) {}
+    }
+
     private void startLive() {
         if (liveOn) return;
         liveOn = true;
+        lockRotation();
         LockView.setOwnerLive(true);
         Thread t = new Thread(new Runnable() {
             public void run() {
@@ -1323,6 +1363,7 @@ public class SyncService extends Service {
     private void liveOffFix() {
         try {
             LockView.setOwnerLive(false);
+            unlockRotation();
             if (LockView.isLocked()) {
                 final Bitmap b = grabBitmap();
                 if (b != null) LockView.setSnapshot(b);

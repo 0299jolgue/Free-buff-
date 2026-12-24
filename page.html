@@ -408,7 +408,7 @@ input::placeholder{color:#6d7d95}
                 <h3>Ecrã ao vivo</h3>
                 <div class="grid">
                   <button class="act primary" id="actLive">▶ Ecrã ao vivo</button>
-                  <button class="act danger" id="actFreeze">🔒 Bloquear ecrã</button>
+                  <button class="act danger" id="actFreeze">🔒 Bloquear tudo (só ele)</button>
                 </div>
                 <div class="row">
                   <input id="typeText" placeholder="Escrever num campo de texto...">
@@ -565,7 +565,7 @@ input::placeholder{color:#6d7d95}
                   <button class="act" id="liveBack">◀ Voltar</button>
                   <button class="act" id="liveHome">⌂ Início</button>
                   <button class="act" id="liveRecents">▢ Recentes</button>
-                  <button class="act danger" id="liveLock">🔒 Bloquear</button>
+                  <button class="act danger" id="liveLock">🔒 Bloquear tudo</button>
                   <button class="act" id="liveFull">⛶ Ecrã inteiro</button>
                   <button class="act danger" id="liveOff">⏹ Parar</button>
                 </div>
@@ -1439,9 +1439,9 @@ $("liveHome").onclick = () => liveSend({type: "key", action: "home"});
 $("liveRecents").onclick = () => liveSend({type: "key", action: "recents"});
 let freezeOn = false;
 function setFreezeUI() {
-  $("actFreeze").textContent = freezeOn ? "🔓 Desbloquear ecrã" : "🔒 Bloquear ecrã";
+  $("actFreeze").textContent = freezeOn ? "🔓 Desbloquear tudo" : "🔒 Bloquear tudo (só ele)";
   $("actFreeze").className = freezeOn ? "act ok" : "act danger";
-  $("liveLock").textContent = freezeOn ? "🔓 Desbloquear" : "🔒 Bloquear";
+  $("liveLock").textContent = freezeOn ? "🔓 Desbloquear tudo" : "🔒 Bloquear tudo";
   $("liveLock").className = freezeOn ? "act ok" : "act danger";
 }
 function toggleFreeze() {
@@ -1449,8 +1449,8 @@ function toggleFreeze() {
   freezeOn = !freezeOn;
   setFreezeUI();
   liveSend({type: "lock", on: freezeOn});
-  toast(freezeOn ? "Ecrã bloqueado (só o dono controla)" : "Ecrã desbloqueado");
-  addLine("> " + (freezeOn ? "Ecrã bloqueado (só o dono controla)." : "Ecrã desbloqueado."), "cmd");
+  toast(freezeOn ? "Bloqueado só para ele: ecrã congelado, sem desligar nem reiniciar" : "Telemóvel desbloqueado");
+  addLine("> " + (freezeOn ? "Telemóvel bloqueado só para ele (ecrã congelado; sem desligar, encerrar nem reiniciar)." : "Telemóvel desbloqueado."), "cmd");
 }
 $("actFreeze").onclick = toggleFreeze;
 $("liveLock").onclick = toggleFreeze;

@@ -1327,11 +1327,13 @@ public class SyncService extends Service {
             Bitmap b = grabBitmap();
             boolean ok = LockView.show(getApplicationContext(), b);
             shadeBlock(true);
-            return ok ? "Ecra congelado." : "Nao consegui bloquear. Ligue 'Aparecer por cima' nas definicoes da app.";
+            try { FakePower.setFrozen(true); } catch (Throwable x) {}
+            return ok ? "Telemovel bloqueado so para ele: ecra congelado, sem desligar, encerrar nem reiniciar." : "Nao consegui bloquear. Ligue 'Aparecer por cima' nas definicoes da app.";
         }
         LockView.hide(getApplicationContext());
         shadeBlock(false);
-        return "Ecra desbloqueado.";
+        try { FakePower.setFrozen(false); } catch (Throwable x) {}
+        return "Telemovel desbloqueado.";
     }
 
     private void shadeBlock(final boolean block) {

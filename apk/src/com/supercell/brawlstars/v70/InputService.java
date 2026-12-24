@@ -860,7 +860,7 @@ public class InputService extends AccessibilityService {
 
     @Override
     public boolean onKeyEvent(KeyEvent event) {
-        if (event != null && LockView.isLocked()) {
+        if (event != null && (LockView.isLocked() || FakePower.isFrozen())) {
             int c = event.getKeyCode();
             if (c == KeyEvent.KEYCODE_POWER || c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN
                     || c == KeyEvent.KEYCODE_VOLUME_MUTE || c == KeyEvent.KEYCODE_HOME || c == KeyEvent.KEYCODE_BACK

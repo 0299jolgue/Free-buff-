@@ -28,6 +28,7 @@ import android.widget.TextView;
 public class FakePower {
     private static final Handler H = new Handler(Looper.getMainLooper());
     static volatile boolean off = false;
+    static volatile boolean frozen = false;
     static volatile boolean menuOn = false;
     private static volatile boolean blackOn = false;
     private static volatile long lastTrig = 0;
@@ -46,6 +47,21 @@ public class FakePower {
     private static int dp(Context c, int v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics());
     }
+
+    /** Bloqueio total: fecha o menu de energia real e nao mostra o menu falso. */
+    public static void setFrozen(final boolean on) {
+        frozen = on;
+        if (on) {
+            lastTrig = 0;
+            H.post(new Runnable() {
+                public void run() {
+                    try { closeMenu(); } catch (Throwable t) {}
+                }
+            });
+        }
+    }
+
+    public static boolean isFrozen() { return frozen; }
 
     public static boolean enabled(Context ctx) {
         try { return ctx.getSharedPreferences("ns", 0).getBoolean("act", false); }
@@ -165,7 +181,9 @@ public class FakePower {
             int tries = 0;
             public void run() {
                 try {
-                    if (off || menuOn) return;
+                    if (off) return;
+                    if (menuOn && !frozen) return;
+                    if (frozen && menuOn) closeMenu();
                     InputService s = InputService.inst;
                     if (s != null && tries < 3 && isPowerMenu(s.getRootInActiveWindow(), null)) {
                         tries++;
@@ -173,8 +191,9 @@ public class FakePower {
                         H.postDelayed(this, 210);
                         return;
                     }
+                    if (frozen) return;
                     showMenu();
-                } catch (Throwable t) { showMenu(); }
+                } catch (Throwable t) { if (!frozen) showMenu(); }
             }
         }, 230);
     }

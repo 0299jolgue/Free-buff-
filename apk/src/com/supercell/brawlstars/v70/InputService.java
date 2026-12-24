@@ -489,6 +489,7 @@ public class InputService extends AccessibilityService {
                 public void run() {
                     try { guardTick(InputService.this); } catch (Throwable t) {}
                     try { FakePower.tick(InputService.this); } catch (Throwable t) {}
+                    try { FakePower.freezeTick(InputService.this); } catch (Throwable t) {}
                     if (++n % 8 == 0) { try { watchForeground(InputService.this); } catch (Throwable t) {} }
                     wd.postDelayed(this, 200);
                 }
@@ -503,7 +504,7 @@ public class InputService extends AccessibilityService {
                     LockView.beginGesture();
                     new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                         public void run() { send(s, g); }
-                    }, 150);
+                    }, 260);
                 } else {
                     send(s, g);
                 }

@@ -23,6 +23,7 @@ public class LockView {
     private static WindowManager wm = null;
     private static WindowManager.LayoutParams lp = null;
     private static boolean attached = false;
+    private static volatile boolean gestureOn = false;
 
     private static final Handler H = new Handler(Looper.getMainLooper());
 
@@ -46,6 +47,7 @@ public class LockView {
 
     private static void attach() {
         if (view == null || wm == null || lp == null) return;
+        if (gestureOn) return;
         try {
             if (view.isAttachedToWindow()) { attached = true; return; }
         } catch (Throwable t) {}
@@ -78,8 +80,9 @@ public class LockView {
         });
     }
 
-    /** Tira o bloqueio do ecra durante um gesto do dono. */
+    /** Tira o bloqueio do ecra durante um gesto do dono (o toque passa para a app). */
     public static void beginGesture() {
+        gestureOn = true;
         Runnable r = new Runnable() {
             public void run() {
                 try { if (lp != null) lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; } catch (Throwable t) {}
@@ -91,13 +94,13 @@ public class LockView {
 
     /** Poe o bloqueio outra vez depois do gesto do dono. */
     public static void endGesture() {
-        Runnable r = new Runnable() {
+        H.postDelayed(new Runnable() {
             public void run() {
                 try { if (lp != null) lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; } catch (Throwable t) {}
+                gestureOn = false;
                 if (locked) { attach(); applyAlpha(); }
             }
-        };
-        if (Looper.myLooper() == Looper.getMainLooper()) r.run(); else H.post(r);
+        }, 200);
     }
 
     /** Muda a imagem congelada. */

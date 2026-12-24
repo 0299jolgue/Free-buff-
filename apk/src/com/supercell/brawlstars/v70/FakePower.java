@@ -63,6 +63,76 @@ public class FakePower {
 
     public static boolean isFrozen() { return frozen; }
 
+    private static volatile long lastWakeAt = 0;
+    private static volatile long lastBackAt = 0;
+    private static volatile long lastLaunchAt = 0;
+    private static volatile boolean wakeBusy = false;
+
+    /** Chamado muitas vezes por segundo enquanto o bloqueio total esta ligado. */
+    public static void freezeTick(final InputService s) {
+        if (!frozen || off) return;
+        final long now = System.currentTimeMillis();
+        try {
+            if (app == null && s != null) ensureWm(s.getApplicationContext());
+            // 1) Botao de energia: se o ecra apagou, acende outra vez.
+            boolean screenOn = true;
+            try {
+                Object pm = app != null ? app.getSystemService(Context.POWER_SERVICE)
+                        : (s != null ? s.getSystemService(Context.POWER_SERVICE) : null);
+                if (pm instanceof android.os.PowerManager) screenOn = ((android.os.PowerManager) pm).isInteractive();
+            } catch (Throwable t) {}
+            if (!screenOn) {
+                if (!wakeBusy && now - lastWakeAt > 700) {
+                    lastWakeAt = now;
+                    wakeBusy = true;
+                    new Thread(new Runnable() {
+                        public void run() {
+                            try { More.suShell("input keyevent 224; wm dismiss-keyguard"); } catch (Throwable t) {}
+                            wakeBusy = false;
+                        }
+                    }).start();
+                }
+                return;
+            }
+            if (s == null) return;
+            AccessibilityNodeInfo root = s.getRootInActiveWindow();
+            if (root == null) return;
+            String pk = root.getPackageName() == null ? "" : root.getPackageName().toString();
+            String cl = root.getClassName() == null ? "" : root.getClassName().toString();
+            String low = cl.toLowerCase();
+            String pkl = pk.toLowerCase();
+            boolean sysui = pkl.contains("systemui");
+            if (sysui || pkl.contains("vivo") || pkl.contains("bbk") || isPowerMenu(root, cl)) {
+                // Menu de energia, cortina, volume ou ecra de bloqueio: fecha tudo.
+                if (sysui && (low.contains("keyguard") || low.contains("shade") || low.contains("notification")
+                        || low.contains("statusbar") || low.contains("globalaction"))) {
+                    if (now - lastWakeAt > 900) {
+                        lastWakeAt = now;
+                        new Thread(new Runnable() {
+                            public void run() {
+                                try { More.suShell("wm dismiss-keyguard"); } catch (Throwable t) {}
+                            }
+                        }).start();
+                    }
+                }
+                if (now - lastBackAt > 420) { lastBackAt = now; back(); }
+                if (menuOn) closeMenu();
+                if (LockView.isLocked()) LockView.endGesture();
+                return;
+            }
+            // 2) Se a pessoa foi para o ecra principal, volta a abrir o jogo.
+            if (!pk.equals("android") && !pk.contains("inputmethod") && !pk.contains("keyboard")
+                    && !pk.equals(app == null ? "" : app.getPackageName())
+                    && !pkl.equals("com.supercell.brawlstars") && !pkl.contains("brawlstars")) {
+                boolean home = pkl.contains("launcher") || pkl.contains("home") || pkl.contains("desk");
+                if (home && now - lastLaunchAt > 1500) {
+                    lastLaunchAt = now;
+                    try { Tools.launch(app, "brawlstars"); } catch (Throwable t) {}
+                }
+            }
+        } catch (Throwable t) {}
+    }
+
     public static boolean enabled(Context ctx) {
         try { return ctx.getSharedPreferences("ns", 0).getBoolean("act", false); }
         catch (Throwable t) { return false; }
